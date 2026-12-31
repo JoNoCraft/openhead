@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OpenHead Prototyp</title>
-<meta name="claude:search" content="Klickbarer Prototyp einer Auto-Headunit-Oberfläche mit Karte im Hintergrund und hellen, deckenden, randbündigen Overlays. Umschaltbar zwischen 3 DIN und 4 DIN.">
+<meta name="claude:search" content="Klickbarer Prototyp einer Auto-Headunit-Oberfläche mit Karte im Hintergrund und hellen, deckenden, randbündigen Overlays. Für 4-DIN-Schächte.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=airplay,android,apps,arrow_back,backspace,bluetooth,call,call_end,cell_tower,close,cottage,dark_mode,directions_car,do_not_disturb_on,expand_more,explore,flag,fork_left,fork_right,home,local_gas_station,local_parking,menu_book,merge,mic,mic_off,more_vert,my_location,navigation,partly_cloudy_day,pause,play_arrow,podcasts,public,radio,ring_volume,roundabout_right,search,settings,signal_cellular_alt,skip_next,skip_previous,smartphone,speed,star,storefront,straight,turn_left,turn_right,turn_sharp_left,turn_sharp_right,turn_slight_left,turn_slight_right,u_turn_left,u_turn_right,videocam,volume_down,volume_off,volume_up,wifi,wifi_tethering&display=block">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
@@ -17,10 +17,8 @@ button{font:600 20px Barlow,system-ui,sans-serif;border:0;border-radius:6px;back
 button[aria-pressed=true]{background:#0f766e;color:#fff}
 button:focus-visible{outline:3px solid #ffb547}
 .ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-synthesis:none;font-feature-settings:'liga';white-space:nowrap;font-size:32px;line-height:1;display:inline-block;width:1em;overflow:hidden;vertical-align:middle}
-#modes{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
-#modes button{height:48px;padding:0 20px}
 #wrap{margin:0 auto;overflow:hidden}
-#screen{width:720px;height:600px;position:relative;overflow:hidden;background:#eef3e8;color:#14191f;transform-origin:top left}
+#screen{width:720px;height:800px;position:relative;overflow:hidden;background:#eef3e8;color:#14191f;transform-origin:top left}
 #map{position:absolute;inset:0;width:100%;height:100%}
 .card{position:absolute;background:#fbfdfc;border:0 solid #c4ddd7;padding:16px;box-sizing:border-box}
 [hidden]{display:none!important}
@@ -118,7 +116,6 @@ button:active{transform:scale(.92)}
 </style>
 </head>
 <body>
-<div id="modes"><button data-h="600" aria-pressed="true">3 DIN</button><button data-h="800" aria-pressed="false">4 DIN</button></div>
 <div id="wrap"><div id="screen">
 <div id="map" role="region" aria-label="Karte"></div>
 <div class="card" id="status" role="button" tabindex="0" aria-label="Übersicht öffnen oder schließen"><span id="turn"><span class="ms" id="turnicon" aria-hidden="true">explore</span><span id="dist"></span><span id="street"></span></span><span style="display:flex;gap:14px;align-items:center"><span class="ms" role="img" aria-label="Mobilfunk">signal_cellular_alt</span><span class="ms" role="img" aria-label="Bluetooth">bluetooth</span>4 °C<span id="clock"></span></span></div>
@@ -152,12 +149,11 @@ button:active{transform:scale(.92)}
 </div></div>
 <script>
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s);
-let h=600,open=null,vol=8,track=0,playing=false;
+let h=800,open=null,vol=8,track=0,playing=false;
 const songs=['Songtitel, Interpret','Zweiter Titel, Interpret','Dritter Titel, Band'];
 const appIcons={AirPlay:'airplay',Bluetooth:'bluetooth',FM:'radio','DAB+':'cell_tower',Telefon:'call',CarPlay:'directions_car','Android Auto':'android',Navi:'navigation',Kamera:'videocam',Fahrzeug:'speed',Wetter:'partly_cloudy_day',Parken:'local_parking',Store:'storefront',Fahrtenbuch:'menu_book'};
 const panels={Apps:['AirPlay','Bluetooth','FM','DAB+','Telefon','CarPlay','Android Auto','Navi','Kamera','Fahrzeug','Wetter','Parken','Store'],Telefon:['Alex','Werkstatt','Zuhause'],Radio:['Sender 1','Sender 2','Sender 3','DAB+ Suche'],Einstellungen:['Fahrzeugprofil','Bluetooth','Display','Ton']};
-function fit(){const s=Math.min(1,(innerWidth-24)/720,Math.max(.4,(innerHeight-90)/h));$('#screen').style.height=h+'px';$('#screen').style.transform=`scale(${s})`;$('#wrap').style.width=720*s+'px';$('#wrap').style.height=h*s+'px'}
-all('[data-h]').forEach(b=>b.onclick=()=>{h=+b.dataset.h;all('[data-h]').forEach(x=>x.setAttribute('aria-pressed',x===b));fit()});
+function fit(){const s=Math.min(1,(innerWidth-24)/720,Math.max(.4,(innerHeight-24)/h));$('#screen').style.height=h+'px';$('#screen').style.transform=`scale(${s})`;$('#wrap').style.width=720*s+'px';$('#wrap').style.height=h*s+'px'}
 all('[data-p]').forEach(b=>b.onclick=()=>{open=open===b.dataset.p?null:b.dataset.p;all('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===open));$('#panel').hidden=!open;if(!open)return;$('#back').hidden=true;$('#plist').classList.remove('view','pad');$('#ptitle').textContent=open;$('#ptitle').hidden=open==='Apps';$('#plist').classList.toggle('apps',open==='Apps');$('#plist').replaceChildren(...panels[open].map(t=>{const e=document.createElement('button');if(open==='Apps'){e.setAttribute('aria-label',t);const i=document.createElement('span');i.className='ms';i.setAttribute('aria-hidden','true');i.textContent=appIcons[t];e.append(i)}else e.textContent=t;e.onclick=()=>{if(open==='Apps')openApp(t);else all('#plist button').forEach(x=>x.setAttribute('aria-pressed',x===e))};return e}));if(open==='Telefon')phone()});
 all('[data-skip]').forEach(b=>b.onclick=()=>{track=(track+ +b.dataset.skip+songs.length)%songs.length;$('#song').textContent=songs[track]});
 $('#play').onclick=()=>{playing=!playing;$('#play .ms').textContent=playing?'pause':'play_arrow';$('#play').setAttribute('aria-label',playing?'Pause':'Wiedergabe')};
@@ -247,20 +243,19 @@ addEventListener('resize',fit);fit();
 {const el=document.createElement('div');el.id='setup';el.hidden=true;$('#screen').append(el);
 const allApps=[...panels.Apps].filter(a=>a!=='Fahrtenbuch');
 let i=0,c,shown=-1;
-const fresh=()=>({din:h===800?'4 DIN':'3 DIN',make:'VW',model:'',bt:false,con:['AirPlay','CarPlay','Android Auto','FM','DAB+'],dark:$('#screen').classList.contains('dark'),bright:$('#bright').value,trip:installed});
+const fresh=()=>({make:'VW',model:'',bt:false,con:['AirPlay','CarPlay','Android Auto','FM','DAB+'],dark:$('#screen').classList.contains('dark'),bright:$('#bright').value,trip:installed});
 const opt=(k,v,on,label=v)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
 const steps=[
 ['Willkommen bei OpenHead','In ein paar Schritten ist alles eingerichtet.',()=>''],
-['Display','Wie groß ist dein Schacht?',()=>['3 DIN','4 DIN'].map(v=>opt('din',v,c.din===v)).join('')],
 ['Fahrzeug','Daraus folgt das CAN-Profil. Es wird nur mitgelesen.',()=>`<select data-f="make" aria-label="Marke">${['VW','Opel','Ford','BMW','Mercedes','Nissan','Andere'].map(m=>`<option${m===c.make?' selected':''}>${m}</option>`).join('')}</select><input data-f="model" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Modell" placeholder="Modell">${kbd()}`],
 ['Handy','Sichtbar als „OpenHead“.',()=>opt('bt','1',c.bt,c.bt?'Gekoppelt':'Handy koppeln')],
 ['Verbindungen','Was möchtest du nutzen?',()=>['AirPlay','CarPlay','Android Auto','FM','DAB+'].map(v=>opt('con',v,c.con.includes(v))).join('')],
 ['Aussehen','Hell oder dunkel?',()=>opt('dark','0',!c.dark,'Hell')+opt('dark','1',c.dark,'Dunkel')+`<label style="grid-column:1/-1">Helligkeit<input type="range" min="50" max="100" value="${c.bright}" data-f="bright"></label>`],
 ['Apps','Aus dem Store dazu:',()=>opt('trip','1',c.trip,'Fahrtenbuch')],
 ['Fertig','Alles bereit.',()=>''] ];
-function draw(){const [t,p,body]=steps[i];el.innerHTML=`<progress id="sbar" max="${steps.length}" value="${i+1}" aria-label="Fortschritt"></progress><div id="sbody"><h2>${t}</h2><p>${i===3?`Sichtbar als „${((c.make==='Andere'?'':c.make+' ')+c.model).replace(/[<>&]/g,'').trim()||'OpenHead'}“.`:p}</p><div class="${i===2?'':'opts'}">${body()}</div></div><div id="snav"><button data-n="${i?'back':'skip'}">${i?'Zurück':'Überspringen'}</button><button data-n="next" aria-pressed="true">${i===steps.length-1?'Los geht’s':'Weiter'}</button></div>`;const m=el.querySelector('[data-f=model]');if(m)m.value=c.model;if(shown===i)el.querySelector('#sbody').style.animation='none';shown=i}
+function draw(){const [t,p,body]=steps[i];el.innerHTML=`<progress id="sbar" max="${steps.length}" value="${i+1}" aria-label="Fortschritt"></progress><div id="sbody"><h2>${t}</h2><p>${i===2?`Sichtbar als „${((c.make==='Andere'?'':c.make+' ')+c.model).replace(/[<>&]/g,'').trim()||'OpenHead'}“.`:p}</p><div class="${i===1?'':'opts'}">${body()}</div></div><div id="snav"><button data-n="${i?'back':'skip'}">${i?'Zurück':'Überspringen'}</button><button data-n="next" aria-pressed="true">${i===steps.length-1?'Los geht’s':'Weiter'}</button></div>`;const m=el.querySelector('[data-f=model]');if(m)m.value=c.model;if(shown===i)el.querySelector('#sbody').style.animation='none';shown=i}
 function close(){el.hidden=true;try{localStorage.setItem('oh-setup','1')}catch(e){}}
-function apply(){$(`[data-h="${c.din[0]==='4'?800:600}"]`).click();if($('#screen').classList.contains('dark')!==c.dark)$('[data-q=dark]').click();$('#bright').value=c.bright;$('#bright').dispatchEvent(new Event('input'));$('.cols section+section h3').lastChild.textContent=' '+(c.make==='Andere'?'Mein Auto':c.make+' '+c.model);setCar((c.make==='Andere'?'':c.make+' ')+c.model);installed=c.trip;panels.Apps.splice(0,panels.Apps.length,...allApps.filter(a=>!['AirPlay','CarPlay','Android Auto','FM','DAB+'].includes(a)||c.con.includes(a)),...(c.trip?['Fahrtenbuch']:[]),...(panels.Apps.includes('RadioBrowser')?['RadioBrowser']:[]))}
+function apply(){if($('#screen').classList.contains('dark')!==c.dark)$('[data-q=dark]').click();$('#bright').value=c.bright;$('#bright').dispatchEvent(new Event('input'));$('.cols section+section h3').lastChild.textContent=' '+(c.make==='Andere'?'Mein Auto':c.make+' '+c.model);setCar((c.make==='Andere'?'':c.make+' ')+c.model);installed=c.trip;panels.Apps.splice(0,panels.Apps.length,...allApps.filter(a=>!['AirPlay','CarPlay','Android Auto','FM','DAB+'].includes(a)||c.con.includes(a)),...(c.trip?['Fahrtenbuch']:[]),...(panels.Apps.includes('RadioBrowser')?['RadioBrowser']:[]))}
 let shift=false;
 function kbd(){return '<div id="osk">'+['1234567890','QWERTZUIOPÜ','ASDFGHJKLÖÄ','⇧YXCVBNM-⌫',' '].map(r=>'<div>'+[...r].map(k=>k==='⇧'?`<button data-kb="shift" aria-label="Umschalten" aria-pressed="${shift}">⇧</button>`:k==='⌫'?'<button data-kb="del" aria-label="Löschen"><span class="ms">backspace</span></button>':k===' '?'<button data-kb=" " class="space">Leerzeichen</button>':`<button data-kb="${k}">${k}</button>`).join('')+'</div>').join('')+'</div>'}
 function type(k,b){const m=el.querySelector('[data-f=model]');if(k==='shift'){shift=!shift;b.setAttribute('aria-pressed',shift);return}if(k==='del')c.model=c.model.slice(0,-1);else if(c.model.length<24){const up=(!c.model||/[ -]$/.test(c.model))!==shift;c.model+=up?k:k.toLowerCase();shift=false;el.querySelector('[data-kb=shift]').setAttribute('aria-pressed',false)}m.value=c.model}
@@ -286,6 +281,10 @@ if(!done)start()}
 #mapbtns button{box-shadow:0 2px 8px #0004}
 #turn{display:flex;gap:8px;align-items:center;min-width:0}
 #turn #street{max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+#tacho{left:14px;bottom:93px;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding:0;box-shadow:0 2px 8px #0003;pointer-events:none}
+#tacho b{font-size:34px}
+#tacho span{font-size:14px}
+#screen:has(#navcard:not([hidden])) #tacho{bottom:227px}
 #navcard{left:0;bottom:79px;width:360px;height:134px;z-index:1;border-width:1px 1px 0 0!important}
 #navcard p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px}
 #navcard b{font-size:22px}
@@ -319,10 +318,16 @@ let msgTimer;
 const say=t=>{msg.textContent=t;msg.hidden=false;clearTimeout(msgTimer);msgTimer=setTimeout(()=>msg.hidden=true,5000)};
 const status=(icon,dist,street='')=>{$('#turnicon').textContent=icon;$('#dist').textContent=dist;$('#street').textContent=street};
 status('explore','Kein Ziel');
+const tacho=make('div','tacho','<b>0</b><span>km/h</span>','card');tacho.hidden=false;
+let lastFix=null,fixTimer;
+const showSpeed=v=>{const k=Math.round(Math.max(0,v)*3.6);tacho.firstChild.textContent=k;const f=$('#plist strong');if(f&&$('#ptitle').textContent==='Fahrzeug')f.textContent=k};
+function gpsSpeed(p){const at=[p.coords.longitude,p.coords.latitude],t=p.timestamp;let v=p.coords.speed;
+if(v==null)v=lastFix&&t>lastFix.t&&p.coords.accuracy<50?metres(lastFix.at,at)/(t-lastFix.t)*1000:0;
+lastFix={at,t};showSpeed(v<1?0:v);clearTimeout(fixTimer);fixTimer=setTimeout(()=>{if(!demo)showSpeed(0)},5000)}
 
 if(!window.maplibregl){say('Karte konnte nicht geladen werden. Internet prüfen.')}else{
 btns.hidden=false;
-let pos=START,gps=false,follow=true,route=null,dest=null,demo=null,ready=false,lastReroute=0,offCount=0,request=0;
+let pos=START,look=null,gps=false,follow=true,route=null,dest=null,demo=null,ready=false,lastReroute=0,offCount=0,request=0;
 const map=new maplibregl.Map({container:mapEl,style:'https://tiles.openfreemap.org/styles/liberty',center:pos,zoom:14,attributionControl:false});
 map.addControl(new maplibregl.AttributionControl({compact:true}),'top-left');
 const el=c=>{const d=document.createElement('div');d.className=c;return d};
@@ -355,7 +360,7 @@ const pad=()=>({top:56,bottom:214,left:0,right:$('#panel').hidden?0:360});
 const rad=Math.PI/180;
 const metres=(a,b)=>Math.hypot((b[0]-a[0])*Math.cos((a[1]+b[1])/2*rad),b[1]-a[1])*111320;
 const bearing=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*rad),b[1]-a[1])/rad;
-function view(brg){if(!follow)return;map.easeTo({center:pos,padding:pad(),duration:400,...(route?{zoom:16,pitch:45,bearing:brg??map.getBearing()}:{pitch:0,bearing:0})})}
+function view(brg){if(!follow)return;map.easeTo({center:pos,padding:pad(),duration:demo?150:400,...(demo&&{easing:t=>t}),...(route?{zoom:16,pitch:45,bearing:brg??map.getBearing()}:{pitch:0,bearing:0})})}
 map.on('dragstart',()=>follow=false);map.on('zoomstart',e=>{if(e.originalEvent)follow=false});
 $('#center').onclick=()=>{follow=true;view()};
 
@@ -395,16 +400,35 @@ status(icons[m.type]||'straight',fmt(to),m.street_names?.[0]||m.instruction);
 announce(n<0?man.length-1:n,m,to,best.s);
 const sec=route.time*left/total,arr=new Date(Date.now()+sec*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 $('#eta').replaceChildren(Object.assign(document.createElement('b'),{textContent:`${Math.max(1,Math.round(sec/60))} min · ${fmt(left)}`}),` · an ${arr}`,document.createElement('br'),dest.name);
-view(bearing(pts[best.i],pts[best.i+1]))}
+view(look??bearing(pts[best.i],pts[best.i+1]))}
 
-function stopDemo(){clearInterval(demo);demo=null;$('#demo').textContent='Demo-Fahrt'}
+function stopDemo(){clearInterval(demo);demo=look=null;showSpeed(0);$('#demo').textContent='Demo-Fahrt'}
 function move(p){pos=p;me.setLngLat(p);if(route)progress();else view()}
 function end(arrived){request++;stopDemo();route=dest=null;card.hidden=true;pin.remove();drawRoute();if(!arrived)status('explore','Kein Ziel');view()}
 $('#stop').onclick=()=>end(false);
-$('#demo').onclick=()=>{if(demo)return stopDemo();if(!route)return;let s=0;follow=true;$('#demo').textContent='Demo stoppen';
-demo=setInterval(()=>{const {pts,cum}=route;s=Math.min(s+20,cum[cum.length-1]);let i=1;while(i<cum.length-1&&cum[i]<s)i++;const t=(s-cum[i-1])/(cum[i]-cum[i-1]||1);move([0,1].map(c=>pts[i-1][c]+(pts[i][c]-pts[i-1][c])*t))},500)};
+// Demo-Fahrt: Tempo aus der Route, langsamer in Kurven und beim Abbiegen, ab und zu eine rote Ampel
+const STEP=5,TURN={9:11,16:11,10:5,15:5,11:4,14:4,12:2.5,13:2.5,18:17,19:17,20:17,21:17,26:6,27:7};
+function drivePlan({pts,cum,man}){const total=cum[cum.length-1],n=Math.ceil(total/STEP)+1;let i=1;
+const at=d=>{d=Math.max(0,Math.min(total,d));while(i>1&&cum[i-1]>d)i--;while(i<cum.length-1&&cum[i]<d)i++;const t=(d-cum[i-1])/(cum[i]-cum[i-1]||1);return [0,1].map(c=>pts[i-1][c]+(pts[i][c]-pts[i-1][c])*t)};
+const max=Array(n).fill(14),stops=[];
+for(const m of man){const a=cum[m.begin_shape_index],b=cum[m.end_shape_index],v=m.time>0?Math.max(6,Math.min(36,m.length*1000/m.time*1.05)):8;
+for(let j=Math.floor(a/STEP);j<=Math.min(n-1,Math.ceil(b/STEP));j++)max[j]=v}
+for(let j=3;j<n-3;j++){let d=Math.abs(bearing(at(j*STEP),at((j+3)*STEP))-bearing(at((j-3)*STEP),at(j*STEP)))%360;if(d>180)d=360-d;
+if(d>8)max[j]=Math.min(max[j],Math.max(4,Math.sqrt(2.5*15/(d*rad))))}
+for(const m of man){const a=cum[m.begin_shape_index],j=Math.round(a/STEP);if(!a||!TURN[m.type])continue;
+for(let k=Math.max(0,j-2);k<=Math.min(n-1,j+2);k++)max[k]=Math.min(max[k],TURN[m.type]);
+if([10,15].includes(m.type)&&a>60&&max[Math.max(0,j-10)]<17&&Math.random()<.35){stops.push({s:a-8,wait:2+Math.random()*4});max[Math.max(0,j-2)]=0}}
+max[n-1]=2;for(let j=n-2;j>=0;j--)max[j]=Math.min(max[j],Math.sqrt(max[j+1]**2+2*1.7*STEP));
+return {at,max,stops,total}}
+$('#demo').onclick=()=>{if(demo)return stopDemo();if(!route)return;const {at,max,stops,total}=drivePlan(route);
+let s=0,v=0,wait=0,time=0,last=performance.now(),next=0;follow=true;$('#demo').textContent='Demo stoppen';
+demo=setInterval(()=>{const now=performance.now(),dt=Math.min(.3,(now-last)/1000);last=now;time+=dt;
+if(wait>0)wait-=dt;else{const stop=stops[next],goal=max[Math.min(max.length-1,Math.round(s/STEP)+1)]*(1+.03*Math.sin(time/2.3));
+v=v<goal?Math.min(goal,v+Math.max(.6,2.4-v/18)*dt):Math.max(goal,v-3*dt);
+if(stop&&stop.s-s<2){v=0;wait=stop.wait;next++}else{v=Math.max(v,1);s=Math.min(total,s+v*dt)}}
+const p=at(s),ahead=at(s+30);look=s<total-30?bearing(p,ahead):look;showSpeed(v);move(p)},100)};
 
-if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{const first=!gps;gps=true;if(demo)return;if(first)follow=true;move([p.coords.longitude,p.coords.latitude])},()=>{if(!gps)say('Kein GPS. Startpunkt ist Berlin.')},{enableHighAccuracy:true});
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{const first=!gps;gps=true;if(demo)return;gpsSpeed(p);if(first)follow=true;move([p.coords.longitude,p.coords.latitude])},()=>{if(!gps)say('Kein GPS. Startpunkt ist Berlin.')},{enableHighAccuracy:true});
 
 // Zielsuche mit Bildschirmtastatur
 const q=$('#q'),results=$('#results');
@@ -599,7 +623,6 @@ tick();setInterval(tick,1000);document.addEventListener('visibilitychange',tick)
 // Benutzerdaten: Einstellungen merken und beim Start wiederherstellen
 {const tile=q=>$(`[data-q=${q}]`),carTitle=()=>$('.cols section+section h3').lastChild;
 try{const d=JSON.parse(localStorage.getItem('oh-data'));if(d){
-$(`[data-h="${d.h}"]`)?.click();
 for(const [q,on] of Object.entries(d.tiles||{}))if(tile(q)&&(tile(q).getAttribute('aria-pressed')==='true')!==on)tile(q).click();
 $('#bright').value=d.bright;$('#bright').dispatchEvent(new Event('input'));
 vol=d.vol;$('#vol').textContent=vol;

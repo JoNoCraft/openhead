@@ -6,10 +6,10 @@ Oberfläche für ein eigenes Auto-Radio, als eine einzige HTML-Datei. Später so
 
 ## Was schon geht
 
-- **Navi:** Karte, Zielsuche, Route mit deutschen Ansagen, Demo-Fahrt
+- **Navi:** Karte, Zielsuche, Route mit deutschen Ansagen, Tacho, Demo-Fahrt mit realistischem Fahrverhalten
 - **Orte:** Detailansicht mit Fotos, Heimadresse mit „Nach Hause“-Knopf
 - **RadioBrowser:** Internetradio mit Suche und Favoriten (im Store installieren)
-- **Drumherum:** Einrichtungsassistent, Dunkelmodus, 3 und 4 DIN, Klingelton und Bediensounds
+- **Drumherum:** Einrichtungsassistent, Dunkelmodus, Format für 4 DIN, Klingelton und Bediensounds
 
 ## Noch Attrappe
 
