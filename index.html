@@ -289,13 +289,22 @@ if(!done)start()}
 #limit[hidden]{display:none}
 #screen:has(#navcard:not([hidden])) #limit{bottom:237px}
 #tacho.over{color:#d5222a}
-#lanes{position:absolute;left:80px;top:68px;max-width:268px;display:flex;gap:2px;padding:6px;border-radius:12px;background:#14191f;color:#fff;box-shadow:0 2px 10px #0005;pointer-events:none}
+#lanes{position:absolute;right:12px;bottom:225px;z-index:2;max-width:336px;box-sizing:border-box;padding:8px;border:3px solid #fff;border-radius:16px;background:#14191f;color:#fff;text-align:center;box-shadow:0 6px 24px #0008;pointer-events:none;animation:lanein .35s ease-out}
 #lanes[hidden]{display:none}
-#lanes div{display:flex;justify-content:center;align-items:center;min-width:34px;height:48px;padding:0 1px;border-radius:7px;flex:0 1 auto;overflow:hidden}
-#lanes div.best{background:#0f766e}
-#lanes div.ok{background:#2c4a45}
-#lanes .ms{font-size:28px;opacity:.3;margin:0 -3px}
+#screen:has(#panel:not([hidden])) #lanes{right:372px;bottom:325px}
+#lanes b{display:block;font-size:26px;line-height:1.1;margin-bottom:6px}
+#lanes p{display:flex;gap:4px;margin:0;justify-content:center}
+#lanes div{display:flex;justify-content:center;align-items:center;min-width:52px;height:72px;padding:0 2px;border-radius:10px;border-bottom:5px solid transparent;flex:0 1 auto;overflow:hidden;background:#2b333d}
+#lanes div.best{background:#e8590c;border-bottom-color:#fff}
+#lanes div.ok{background:#8a4320}
+#lanes .ms{font-size:48px;opacity:.3;margin:0 -5px;font-variation-settings:'wght' 700}
 #lanes .ms.go{opacity:1}
+#lanes.many div{min-width:40px}
+#lanes.many .ms{font-size:34px;margin:0 -4px}
+#lanes.now div.best{animation:lanepulse 1s ease-in-out infinite}
+@keyframes lanein{from{transform:translateY(24px);opacity:0}}
+@keyframes lanepulse{50%{filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){#lanes,#lanes div{animation:none!important}}
 #navcard{left:0;bottom:79px;width:360px;height:134px;z-index:1;border-width:1px 1px 0 0!important}
 #navcard p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px}
 #navcard b{font-size:22px}
@@ -438,9 +447,11 @@ tacho.classList.toggle('over',!!v&&+tacho.firstChild.textContent>v+3)}
 const ARROWS=[[256,'u_turn_left'],[4,'turn_sharp_left'],[8,'turn_left'],[16,'turn_slight_left'],[512,'merge'],[2,'straight'],[1024,'merge'],[32,'turn_slight_right'],[64,'turn_right'],[128,'turn_sharp_right']];
 function showLanes(m,to){const l=m&&to<=Math.max(400,(route?.speed||0)*25)?m.lanes:null;
 const useful=l?.length>1&&l.some(x=>x.active||x.valid);lanes.hidden=!useful;if(!useful)return;
-lanes.replaceChildren(...l.map(x=>{const good=x.active||x.valid||0,d=document.createElement('div');d.className=x.active?'best':x.valid?'ok':'';
+const row=document.createElement('p'),head=document.createElement('b');head.textContent=fmt(to);
+lanes.classList.toggle('many',l.length>4);lanes.classList.toggle('now',to<150);
+row.append(...l.map(x=>{const good=x.active||x.valid||0,d=document.createElement('div');d.className=x.active?'best':x.valid?'ok':'';
 const found=ARROWS.filter(([bit])=>x.directions&bit);
-d.innerHTML=(found.length?found:[[2,'straight']]).map(([bit,icon])=>`<span class="ms${good&bit?' go':''}" aria-hidden="true">${icon}</span>`).join('');return d}));
+d.innerHTML=(found.length?found:[[2,'straight']]).map(([bit,icon])=>`<span class="ms${good&bit?' go':''}" aria-hidden="true">${icon}</span>`).join('');return d}));lanes.replaceChildren(head,row);
 const n=l.filter(x=>x.active).length||l.filter(x=>x.valid).length;lanes.setAttribute('aria-label',`${l.length} Spuren, ${n} passend`)}
 
 function progress(){if(!route)return;const {pts,cum,man}=route,k=Math.cos(pos[1]*rad);let best={d:1e12,s:0,i:0};
