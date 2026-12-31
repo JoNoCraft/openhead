@@ -6,7 +6,7 @@
 <title>OpenHead Prototyp</title>
 <meta name="claude:search" content="Klickbarer Prototyp einer Auto-Headunit-Oberfläche mit Karte im Hintergrund und hellen, deckenden, randbündigen Overlays. Für 4-DIN-Schächte.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=airplay,android,apps,arrow_back,backspace,bluetooth,call,call_end,cell_tower,close,cottage,dark_mode,directions_car,do_not_disturb_on,expand_more,explore,flag,fork_left,fork_right,home,local_gas_station,local_parking,menu_book,merge,mic,mic_off,more_vert,my_location,navigation,partly_cloudy_day,pause,play_arrow,podcasts,public,radio,ring_volume,roundabout_right,search,settings,signal_cellular_alt,skip_next,skip_previous,smartphone,speed,star,storefront,straight,turn_left,turn_right,turn_sharp_left,turn_sharp_right,turn_slight_left,turn_slight_right,u_turn_left,u_turn_right,videocam,volume_down,volume_off,volume_up,wifi,wifi_tethering&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=add_location,airplay,android,apps,arrow_back,backspace,bluetooth,call,call_end,cell_tower,close,cottage,dark_mode,directions_car,do_not_disturb_on,expand_more,explore,flag,fork_left,fork_right,home,local_gas_station,local_parking,menu_book,merge,mic,mic_off,more_vert,my_location,navigation,partly_cloudy_day,pause,play_arrow,podcasts,public,radio,ring_volume,roundabout_right,search,settings,signal_cellular_alt,skip_next,skip_previous,smartphone,speed,star,storefront,straight,turn_left,turn_right,turn_sharp_left,turn_sharp_right,turn_slight_left,turn_slight_right,u_turn_left,u_turn_right,videocam,volume_down,volume_off,volume_up,wifi,wifi_tethering&display=block">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
 <style>
@@ -294,6 +294,16 @@ if(!done)start()}
 #navcard b{font-size:22px}
 #navcard{padding:10px 16px}
 #navcard .row button{flex:1;height:56px}
+#navcard .row #vbtn{flex:none;width:56px;padding:0}
+#vmenu{position:absolute;left:8px;bottom:142px;width:300px;max-height:300px;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 18px #0006}
+#vmenu[hidden]{display:none}
+#vmenu div{display:flex;align-items:center;gap:8px;font-size:18px}
+#vmenu span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#vmenu button{flex:none;min-height:52px;min-width:52px}
+.via{width:16px;height:16px;border-radius:50%;background:#fff;border:5px solid #e8590c}
+#pgo:disabled{opacity:.6}
+#newdest[hidden]{display:none}
+#pmenu{display:flex;flex-direction:column;gap:6px}
 #navcard p{line-height:1.25;margin-bottom:8px}
 #navmsg{position:absolute;left:92px;top:100px;max-width:240px;z-index:1;margin:0;padding:8px 12px;border-radius:8px;background:#14191fdd;color:#fff;font-size:16px}
 #toast{z-index:7}
@@ -332,7 +342,7 @@ lastFix={at,t};showSpeed(v<1?0:v);clearTimeout(fixTimer);fixTimer=setTimeout(()=
 
 if(!window.maplibregl){say('Karte konnte nicht geladen werden. Internet prüfen.')}else{
 btns.hidden=false;
-let pos=START,look=null,gps=false,follow=true,route=null,dest=null,demo=null,ready=false,lastReroute=0,offCount=0,request=0;
+let pos=START,look=null,gps=false,follow=true,route=null,dest=null,demo=null,vias=[],viaPins=[],ready=false,lastReroute=0,offCount=0,request=0;
 const map=new maplibregl.Map({container:mapEl,style:'https://tiles.openfreemap.org/styles/liberty',center:pos,zoom:14,attributionControl:false});
 map.addControl(new maplibregl.AttributionControl({compact:true}),'top-left');
 const el=c=>{const d=document.createElement('div');d.className=c;return d};
@@ -382,17 +392,24 @@ if(last&&now>last.t)route.speed=route.speed*.7+Math.max(0,Math.min(50,(s-last.s)
 if(m.type===27)return; // Kreisverkehr-Ausfahrt wurde schon bei der Einfahrt genannt
 const v=route.speed,far=Math.max(300,Math.min(1000,v*30)),near=Math.max(50,v*7),goal=m.type>=4&&m.type<=6,done=k=>route.spoken.has(k+n),mark=k=>route.spoken.add(k+n);
 const text=m.verbal_pre_transition_instruction||m.instruction,short=m.verbal_transition_alert_instruction||m.instruction;
-if(to<=near){if(!done('near')){mark('near');mark('far');if(!goal)speak('Jetzt: '+text)}}
+if(m.via&&to>near){if(to<=far&&!done('far')&&to>near*1.6){mark('far');speak(`In ${spokenDist(to)} erreichst du deinen Zwischenstopp.`)}}
+else if(to<=near){if(!done('near')){mark('near');mark('far');if(!goal)speak('Jetzt: '+text)}}
 else if(to<=far){if(!done('far')&&to>near*1.6){mark('far');speak(goal?`In ${spokenDist(to)} erreichst du dein Ziel.`:`In ${spokenDist(to)}: ${short}`)}}
 else if(to>2000&&!done('calm')&&route.spoken.size){mark('calm');speak(`Dem Straßenverlauf für ${Math.round(to/1000)} Kilometer folgen.`)}}
 
-async function calc(reroute){const id=++request,target=dest;if(reroute)speak('Route wird neu berechnet.');else say('Route wird berechnet …');
-try{const body={locations:[pos,target.at].map(([lon,lat])=>({lat,lon})),costing:'auto',directions_options:{language:'de-DE',units:'kilometers'}};
+function joinLegs(legs){const pts=[],man=[],stops=[];
+legs.forEach((leg,i)=>{const sh=decode(leg.shape),off=i?pts.length-1:0;pts.push(...(i?sh.slice(1):sh));
+for(const m of leg.maneuvers){const goal=m.type>=4&&m.type<=6;if(i&&m.type>=1&&m.type<=3)continue;
+man.push({...m,begin_shape_index:m.begin_shape_index+off,end_shape_index:m.end_shape_index+off,...(goal&&i<legs.length-1&&{via:true,instruction:'Zwischenstopp'})})}
+if(i<legs.length-1)stops.push(pts.length-1)});
+return {pts,man,stops}}
+async function calc(reroute,added){const id=++request,target=dest;if(reroute)speak('Route wird neu berechnet.');else say('Route wird berechnet …');
+try{const body={locations:[pos,...vias.map(v=>v.at),target.at].map(([lon,lat])=>({lat,lon,type:'break'})),costing:'auto',directions_options:{language:'de-DE',units:'kilometers'}};
 const r=await fetch('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(body)));if(!r.ok)throw 0;
 const {trip}=await r.json();if(id!==request)return;
-const pts=decode(trip.legs[0].shape),cum=[0];for(let k=1;k<pts.length;k++)cum[k]=cum[k-1]+metres(pts[k-1],pts[k]);
-route={pts,cum,man:trip.legs[0].maneuvers,time:trip.summary.time,spoken:new Set,speed:13,last:null};if(!reroute){const min=Math.max(1,Math.round(trip.summary.time/60));speak(`Route nach ${target.name}. ${min===1?'Eine Minute':min+' Minuten'} Fahrzeit.`)}msg.hidden=true;card.hidden=false;pin.setLngLat(target.at).addTo(map);route.ready=loadLimits(route);drawRoute();follow=true;offCount=0;progress()}
-catch(e){if(id===request)say('Keine Route gefunden. Dienst oder Internet prüfen.')}}
+const {pts,man,stops}=joinLegs(trip.legs),cum=[0];for(let k=1;k<pts.length;k++)cum[k]=cum[k-1]+metres(pts[k-1],pts[k]);
+route={pts,cum,man,floor:0,vias:stops.map(i=>({at:pts[i],s:cum[i]})),time:trip.summary.time,spoken:new Set,speed:13,last:null};if(!reroute){const min=Math.max(1,Math.round(trip.summary.time/60));speak(`${added?'Zwischenstopp '+added+' hinzugefügt.':'Route nach '+target.name+'.'} ${min===1?'Eine Minute':min+' Minuten'} Fahrzeit.`)}msg.hidden=true;card.hidden=false;pin.setLngLat(target.at).addTo(map);route.ready=loadLimits(route);drawRoute();follow=true;offCount=0;drawVias();progress();return true}
+catch(e){if(id===request)say('Keine Route gefunden. Dienst oder Internet prüfen.');return false}}
 
 // Tempolimits aus OpenStreetMap: Valhalla gibt sie pro Straßenabschnitt zurück. Lange Routen in Stücken.
 function encode(c){let out='',la=0,lo=0;for(const [x,y] of c){const Y=Math.round(y*1e6),X=Math.round(x*1e6);for(let d of [Y-la,X-lo]){d=d<0?~(d<<1):d<<1;while(d>=32){out+=String.fromCharCode((32|(d&31))+63);d>>=5}out+=String.fromCharCode(d+63)}la=Y;lo=X}return out}
@@ -409,22 +426,25 @@ function showLimit(){const v=route?limitAt(route,route.s||0):undefined;sign.hidd
 tacho.classList.toggle('over',!!v&&+tacho.firstChild.textContent>v+3)}
 
 function progress(){if(!route)return;const {pts,cum,man}=route,k=Math.cos(pos[1]*rad);let best={d:1e12,s:0,i:0};
-for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],x=(b[0]-a[0])*k,y=b[1]-a[1],t=Math.max(0,Math.min(1,(((pos[0]-a[0])*k*x)+((pos[1]-a[1])*y))/(x*x+y*y||1))),p=[a[0]+(b[0]-a[0])*t,a[1]+y*t],d=metres(pos,p);if(d<best.d)best={d,s:cum[i]+metres(a,p),i}}
+const upTo=route.vias[0]?.s??Infinity;
+for(let i=0;i<pts.length-1;i++){if(cum[i+1]<route.floor||cum[i]>upTo+30)continue;const a=pts[i],b=pts[i+1],x=(b[0]-a[0])*k,y=b[1]-a[1],t=Math.max(0,Math.min(1,(((pos[0]-a[0])*k*x)+((pos[1]-a[1])*y))/(x*x+y*y||1))),p=[a[0]+(b[0]-a[0])*t,a[1]+y*t],d=metres(pos,p);if(d<best.d)best={d,s:cum[i]+metres(a,p),i}}
 const total=cum[cum.length-1],left=total-best.s;
 route.s=best.s;showLimit();
-if(left<25&&best.d<40){status('flag','Ziel erreicht');speak('Du hast dein Ziel erreicht.');end(true);return}
+const stop=route.vias[0];
+if(stop&&metres(pos,stop.at)<25){route.floor=stop.s;route.vias.shift();const done=vias.shift();drawVias();speak(`Zwischenstopp ${done?.name||''} erreicht.`);say('Zwischenstopp erreicht')}
+if(!route.vias.length&&left<25&&best.d<40){status('flag','Ziel erreicht');speak('Du hast dein Ziel erreicht.');end(true);return}
 offCount=best.d>60?offCount+1:0;
 if(!demo&&offCount>2&&Date.now()-lastReroute>15000){lastReroute=Date.now();calc(true)}
 const n=man.findIndex((m,j)=>j&&cum[m.begin_shape_index]>best.s+5),m=man[n<0?man.length-1:n],to=cum[m.begin_shape_index]-best.s;
 status(icons[m.type]||'straight',fmt(to),m.street_names?.[0]||m.instruction);
 announce(n<0?man.length-1:n,m,to,best.s);
 const sec=route.time*left/total,arr=new Date(Date.now()+sec*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-$('#eta').replaceChildren(Object.assign(document.createElement('b'),{textContent:`${Math.max(1,Math.round(sec/60))} min · ${fmt(left)}`}),` · an ${arr}`,document.createElement('br'),dest.name);
+$('#eta').replaceChildren(Object.assign(document.createElement('b'),{textContent:`${Math.max(1,Math.round(sec/60))} min · ${fmt(left)}`}),` · an ${arr}`,document.createElement('br'),dest.name+(vias.length?` · ${vias.length===1?'1 Stopp':vias.length+' Stopps'}`:''));
 view(look??bearing(pts[best.i],pts[best.i+1]))}
 
 function stopDemo(){clearInterval(demo);demo=look=null;showSpeed(0);$('#demo').textContent='Demo-Fahrt'}
 function move(p){pos=p;me.setLngLat(p);if(route)progress();else view()}
-function end(arrived){request++;stopDemo();route=dest=null;showLimit();card.hidden=true;pin.remove();drawRoute();if(!arrived)status('explore','Kein Ziel');view()}
+function end(arrived){request++;stopDemo();route=dest=null;vias=[];drawVias();showLimit();card.hidden=true;pin.remove();drawRoute();if(!arrived)status('explore','Kein Ziel');view()}
 $('#stop').onclick=()=>end(false);
 // Demo-Fahrt: Tempo aus der Route, langsamer in Kurven und beim Abbiegen, ab und zu eine rote Ampel
 const STEP=5,TURN={9:11,16:11,10:5,15:5,11:4,14:4,12:2.5,13:2.5,18:17,19:17,20:17,21:17,26:6,27:7};
@@ -440,6 +460,8 @@ if(d>8)max[j]=Math.min(max[j],Math.max(4,Math.sqrt(2.5*15/(d*rad))))}
 for(const m of man){const a=cum[m.begin_shape_index],j=Math.round(a/STEP);if(!a||!TURN[m.type])continue;
 for(let k=Math.max(0,j-2);k<=Math.min(n-1,j+2);k++)max[k]=Math.min(max[k],TURN[m.type]);
 if([10,15].includes(m.type)&&a>60&&max[Math.max(0,j-10)]<17&&Math.random()<.35){stops.push({s:a-8,wait:2+Math.random()*4});max[Math.max(0,j-2)]=0}}
+for(const v of r.vias){if(v.s<=r.floor)continue;stops.push({s:v.s,wait:4});max[Math.min(n-1,Math.round(v.s/STEP))]=0}
+stops.sort((a,b)=>a.s-b.s);
 max[n-1]=2;for(let j=n-2;j>=0;j--)max[j]=Math.min(max[j],Math.sqrt(max[j+1]**2+2*1.7*STEP));
 return {at,max,stops,total}}
 let preparing=false;
@@ -469,7 +491,7 @@ $('#nkbd').onclick=e=>{const k=e.target.closest('button')?.dataset.nk;if(k===und
 q.onkeydown=e=>{if(e.key==='Enter')find()};
 $('#find').onclick=openSearch;$('#qclose').onclick=()=>search.hidden=true;
 // Detailansicht für Suchtreffer und angetippte Orte
-const place=make('div','place',`<div id="pbody"></div><div id="pbar"><button id="pgo">Route starten</button><button id="pmore" aria-label="Weitere Optionen" aria-expanded="false">${ic('more_vert')}</button><div id="pmenu" class="card" hidden><button id="sethome">Als Zuhause speichern</button></div></div>`,'card');
+const place=make('div','place',`<div id="pbody"></div><div id="pbar"><button id="pgo">Route starten</button><button id="pmore" aria-label="Weitere Optionen" aria-expanded="false">${ic('more_vert')}</button><div id="pmenu" class="card" hidden><button id="sethome">Als Zuhause speichern</button><button id="newdest">Neues Ziel</button></div></div>`,'card');
 const menu=open=>{$('#pmenu').hidden=!open;$('#pmore').setAttribute('aria-expanded',open)};
 $('#pmore').onclick=()=>menu($('#pmenu').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('#pmore,#pmenu'))menu(false)},true);
@@ -489,6 +511,8 @@ if(tel)add('a',tel).href='tel:'+tel.split(';')[0].replace(/[^+0-9]/g,'');
 if(web&&/^https?:\/\//i.test(web))Object.assign(add('a',web.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,'')),{href:web,target:'_blank',rel:'noopener'});
 const isHome=home&&metres(home.at,d.at)<30,b=$('#sethome');
 b.textContent=isHome?'Ist dein Zuhause ✓':'Als Zuhause speichern';b.disabled=!!isHome;
+const onRoute=!!dest&&[dest,...vias].some(v=>metres(v.at,d.at)<30);
+$('#pgo').textContent=!dest?'Route starten':onRoute?'Schon auf der Route':'Als Zwischenstopp';$('#pgo').disabled=onRoute;$('#newdest').hidden=!dest;
 b.onclick=()=>{home={name:d.name,at:d.at,address:d.address||d.name};store_('oh-home',home);say('Zuhause gespeichert.');render(d);setTimeout(()=>menu(false),900)};
 gallery(d)}
 // Fotos von Wikimedia Commons: erst die des Ortes (OSM/Wikidata), sonst Aufnahmen aus der Nähe
@@ -518,7 +542,25 @@ const [hit]=await r.json();if(current===d&&hit?.extratags){d.extra=hit.extratags
 function showPlace(d,viaSearch){if(place.hidden)wasFollowing=follow;current=d;fromSearch=viaSearch;follow=false;place.hidden=false;menu(false);render(d);
 mark.setLngLat(d.at).addTo(map);map.easeTo({center:d.at,zoom:Math.max(map.getZoom(),16),padding:{...pad(),left:$("#panel").hidden?360:0},pitch:0,bearing:0,duration:500});extras(d)}
 function closePlace(){viewer.hidden=true;lookup++;current=null;place.hidden=true;mark.remove();follow=wasFollowing;view()}
-$('#pgo').onclick=()=>{const d=current;closePlace();stopDemo();follow=true;dest={name:d.name,at:d.at};calc()};
+const goTo=d=>{closePlace();stopDemo();follow=true;vias=[];drawVias();dest={name:d.name,at:d.at};calc()};
+$('#pgo').onclick=()=>dest?addVia(current):goTo(current);
+$('#newdest').onclick=()=>goTo(current);
+// Neuer Stopp kommt dorthin in die Reihenfolge, wo er den kleinsten Umweg macht (Luftlinie)
+async function addVia(d){const via={name:d.name,at:d.at},seq=[pos,...vias.map(v=>v.at),dest.at];let at=0,min=Infinity;
+for(let i=0;i<seq.length-1;i++){const extra=metres(seq[i],d.at)+metres(d.at,seq[i+1])-metres(seq[i],seq[i+1]);if(extra<min){min=extra;at=i}}
+const resume=!!demo;closePlace();stopDemo();follow=true;vias.splice(at,0,via);
+const ok=await calc(false,via.name);if(ok===false){vias=vias.filter(v=>v!==via);drawVias()}else if(ok&&resume)$('#demo').click()}
+async function removeVia(via){const resume=!!demo;stopDemo();vias=vias.filter(v=>v!==via);follow=true;const ok=await calc(false);if(ok&&resume)$('#demo').click()}
+// Stoppliste an der Routenkarte
+card.querySelector('.row').insertAdjacentHTML('beforeend',`<button id="vbtn" aria-label="Zwischenstopps" aria-expanded="false">${ic('add_location')}</button>`);
+card.insertAdjacentHTML('beforeend','<div id="vmenu" class="card" hidden></div>');
+const vmenu=$('#vmenu'),vshow=v=>{vmenu.hidden=!v;$('#vbtn').setAttribute('aria-expanded',v)};
+function drawVias(){viaPins.forEach(m=>m.remove());viaPins=vias.map(v=>new maplibregl.Marker({element:el('via')}).setLngLat(v.at).addTo(map));
+if(!$('#vmenu'))return;$('#vmenu').replaceChildren(...vias.map((v,i)=>{const row=document.createElement('div'),name=document.createElement('span'),x=document.createElement('button');
+name.textContent=`${i+1}. ${v.name}`;x.innerHTML=ic('close');x.setAttribute('aria-label',v.name+' entfernen');x.onclick=()=>removeVia(v);row.append(name,x);return row}),
+Object.assign(document.createElement('button'),{id:'vadd',textContent:'Stopp suchen',onclick:()=>{vshow(false);if(current)closePlace();openSearch()}}))}
+$('#vbtn').onclick=()=>{drawVias();vshow(vmenu.hidden)};
+document.addEventListener('click',e=>{if(!e.target.closest('#vbtn,#vmenu'))vshow(false)},true);
 map.on('click',async e=>{const {x,y}=e.point;
 const hits=map.queryRenderedFeatures([[x-14,y-14],[x+14,y+14]]).filter(f=>/^(poi|place|building|aerodrome_label|transportation_name|water_name|mountain_peak)$/.test(f.sourceLayer));
 const hit=hits.find(f=>f.properties.name&&f.sourceLayer==='poi')||hits.find(f=>f.properties.name)||hits.find(f=>f.sourceLayer==='building');
@@ -538,7 +580,7 @@ const store_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){say(
 let home=null;try{const h=JSON.parse(localStorage.getItem('oh-home'));if(h&&Array.isArray(h.at))home=h}catch(e){}
 const askHome=()=>{openSearch();results.textContent='Adresse suchen, antippen und „Als Zuhause speichern“ wählen.'};
 btns.insertAdjacentHTML('beforeend',`<button id="gohome" aria-label="Nach Hause">${ic('cottage')}</button>`);
-$('#gohome').onclick=()=>{if(current)closePlace();if(!home)return askHome();stopDemo();follow=true;dest={name:'Zuhause',at:home.at};calc()};
+$('#gohome').onclick=()=>{if(current)closePlace();if(!home)return askHome();goTo({name:'Zuhause',at:home.at})};
 panels.Einstellungen.splice(1,0,'Heimadresse','Daten löschen');
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('button'),t=b?.textContent;
 if(t==='Heimadresse'){$('[data-p=Einstellungen]').click();home?showPlace({name:'Zuhause',at:home.at,kind:'',address:home.address,osm:null},false):askHome()}
