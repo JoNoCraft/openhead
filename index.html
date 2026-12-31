@@ -776,20 +776,13 @@ if(!src||(location.protocol==='https:'&&!src.startsWith('https:')))fallback();el
 // ältere Favoriten haben noch kein Logo gespeichert
 if(st&&st.logo===undefined)api('stations/byuuid?uuids='+st.id).then(([x])=>{st.logo=x?.favicon||'';keep();if(now===st)logo()}).catch(()=>{})}
 function showTitle(title){const song=$('#song');if(!title)return label(now.name);song.replaceChildren(title,Object.assign(document.createElement('small'),{textContent:now.name}));song.title=title}
-const text=b=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('latin1').decode(b)}};
-// ICY-Metadaten stecken im Audiostrom selbst: kurz mitlesen, bis „StreamTitle“ auftaucht, dann abbrechen
-async function fromStream(url,signal){const stop=new AbortController;signal.addEventListener('abort',()=>stop.abort());const timer=setTimeout(()=>stop.abort(),8000);
-try{const r=await fetch(url,{headers:{'Icy-MetaData':'1'},cache:'no-store',signal:stop.signal}),reader=r.body.getReader();let buf='';
-for(let size=0;size<200000;){const {value,done}=await reader.read();if(done)break;size+=value.length;for(let i=0;i<value.length;i+=8192)buf+=String.fromCharCode(...value.subarray(i,i+8192));
-const m=buf.match(/StreamTitle='(.*?)';/);if(m)return text(Uint8Array.from(m[1],c=>c.charCodeAt(0)))}
-return null}finally{clearTimeout(timer);stop.abort()}}
-// Ersatzweg: Statusseite von Icecast-Servern
+// Titel von der Statusseite des Icecast-Servers; den Audiostrom selbst nicht ein zweites Mal öffnen
 async function fromStatus(url,signal){const r=await fetch(new URL('/status-json.xsl',url),{signal});if(!r.ok)return null;const src=[(await r.json()).icestats.source].flat(),path=new URL(url).pathname;
 const hit=src.find(x=>x?.listenurl&&new URL(x.listenurl).pathname===path);return hit?[hit.artist,hit.title].filter(Boolean).join(' - '):null}
 let meta=new AbortController,metaTimer;
 function stopMeta(){meta.abort();clearTimeout(metaTimer)}
 async function watchTitle(st){stopMeta();meta=new AbortController;const {signal}=meta;let way=null;
-const poll=async()=>{let title=null;for(const f of way?[way]:[fromStream,fromStatus]){try{title=await f(st.url,signal)}catch(e){}if(signal.aborted)return;if(title!==null){way=f;break}}
+const poll=async()=>{let title=null;for(const f of [fromStatus]){try{title=await f(st.url,signal)}catch(e){}if(signal.aborted)return;if(title!==null){way=f;break}}
 if(!on||now!==st)return;if(way){title=(title||'').trim();showTitle(title.length>2?title:'');metaTimer=setTimeout(poll,20000)}};
 poll()}
 const failed=()=>{if(!on)return;stopMeta();on=false;icon();label('Sender nicht erreichbar')};
