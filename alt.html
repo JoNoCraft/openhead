@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpenHead Prototyp</title>
+<meta name="claude:search" content="Klickbarer Prototyp einer Auto-Headunit-Oberfläche mit Karte im Hintergrund und hellen, deckenden, randbündigen Overlays. Für 4-DIN-Schächte.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=add_location,airplay,android,apps,arrow_back,backspace,bluetooth,call,call_end,cell_tower,close,cottage,dark_mode,directions_car,do_not_disturb_on,expand_more,explore,flag,fork_left,fork_right,home,local_gas_station,local_parking,menu_book,merge,mic,mic_off,more_vert,my_location,navigation,partly_cloudy_day,pause,play_arrow,podcasts,public,radio,ring_volume,roundabout_right,search,settings,signal_cellular_alt,skip_next,skip_previous,smartphone,speed,star,storefront,straight,turn_left,turn_right,turn_sharp_left,turn_sharp_right,turn_slight_left,turn_slight_right,u_turn_left,u_turn_right,videocam,volume_down,volume_off,volume_up,wifi,wifi_tethering&display=block">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<style>
+:root{--page:#eef1f4;--ink:#14191f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--page:#090b0e;--ink:#eef2f6;color-scheme:dark}}
+body{margin:0;background:var(--page);color:var(--ink);font-family:Barlow,system-ui,sans-serif;padding:12px}
+button{font:600 20px Barlow,system-ui,sans-serif;border:0;border-radius:6px;background:#dcefea;color:#0f4c4a;min-width:64px;height:64px;cursor:pointer}
+button[aria-pressed=true]{background:#0f766e;color:#fff}
+button:focus-visible{outline:3px solid #ffb547}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-synthesis:none;font-feature-settings:'liga';white-space:nowrap;font-size:32px;line-height:1;display:inline-block;width:1em;overflow:hidden;vertical-align:middle}
+#wrap{margin:0 auto;overflow:hidden}
+#screen{width:720px;height:800px;position:relative;overflow:hidden;background:#eef3e8;color:#14191f;transform-origin:top left}
+#map{position:absolute;inset:0;width:100%;height:100%}
+.card{position:absolute;background:#fbfdfc;border:0 solid #c4ddd7;padding:16px;box-sizing:border-box}
+[hidden]{display:none!important}
+#status{left:0;right:0;top:0;height:56px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:24px;font-weight:600;border-bottom-width:1px!important}
+
+#music{height:134px;right:0;bottom:79px;width:360px;z-index:3;border-width:1px 0 0 1px!important}
+#music p{margin:0 0 10px;font-size:22px}
+.row{display:flex;gap:10px;align-items:center}
+#panel{right:0;top:56px;bottom:213px;width:360px;overflow:auto;border-left-width:1px!important}
+#panel h2{margin:0 0 12px;font-size:28px}
+#panel .list{display:grid;gap:10px}
+#panel .list button{height:56px;text-align:left;padding:0 18px}
+#plist.apps{grid-template-columns:repeat(4,1fr)}
+#panel #plist.apps button{height:auto;aspect-ratio:1;min-width:0;padding:0;text-align:center;border-radius:4px}
+#plist.apps .ms{font-size:40px}
+#dock{left:0;right:0;bottom:0;height:80px;border-top-width:1px!important;padding:8px;display:flex;gap:10px}
+#toast{left:150px;right:150px;top:56px;z-index:2;border-width:0 1px 1px!important}
+#panel,#toast{transition:transform .4s ease,opacity .4s ease,visibility .4s}
+#panel{transform-origin:right center}
+#toast{transform-origin:top center}
+#panel[hidden]{display:block!important;visibility:hidden;opacity:0;transform:perspective(900px) rotateY(-90deg)}
+#toast[hidden]{display:block!important;visibility:hidden;opacity:0;transform:perspective(900px) rotateX(-90deg)}
+button{transition:transform .1s,background-color .2s}
+button:active{transform:scale(.92)}
+@media(prefers-reduced-motion:reduce){#panel,#toast,button{transition:none}}
+#music,#dock{background:#eaf5f2}
+#status{background:#0f766e;color:#fff}
+#play{background:#e8590c;color:#fff}
+#plist.apps button:nth-child(4n+1){background:#d5efe9;color:#0b5d56}
+#plist.apps button:nth-child(4n+2){background:#dde9fb;color:#1d4f91}
+#plist.apps button:nth-child(4n+3){background:#fde6d6;color:#a3420a}
+#plist.apps button:nth-child(4n){background:#ece4fa;color:#5b3a9e}
+#plist p{margin:0;font-size:22px}
+#plist strong{font-size:56px}
+#plist.view{animation:flip .4s ease}
+@keyframes flip{from{transform:perspective(900px) rotateY(60deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#plist.view{animation:none}}
+#full{position:absolute;inset:0 0 80px;z-index:5;display:flex;gap:14px;padding:14px;box-sizing:border-box;transform-origin:right center;transition:transform .4s ease,opacity .4s ease,visibility .4s}
+#full[hidden]{display:flex!important;visibility:hidden;opacity:0;transform:perspective(900px) rotateY(-90deg)}
+#full .box{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:16px;font-size:24px}
+#full.ios{background:#000;color:#fff}
+#full.ios .rail{display:flex;flex-direction:column;justify-content:space-between}
+#full.ios button{background:#1c1c1e;color:#fff;border-radius:22px}
+#full.ios .box{flex:1;background:#1c1c1e;border-radius:28px}
+#full.gm{flex-direction:column;background:#111418;color:#e3e2e6}
+#full.gm .top{flex:1;display:flex;gap:14px}
+#full.gm .box{flex:1;background:#1e2329;border-radius:16px}
+#full.gm .rail{display:flex;justify-content:space-between}
+#full.gm button{background:#d3e3fd;color:#0b2a55;border-radius:32px;min-width:96px}
+.po{display:none}
+#dock.proj .po{display:inline-block}
+#dock.proj [data-p],#dock.proj #ring{display:none}
+@media(prefers-reduced-motion:reduce){#full{transition:none}}
+#call{right:360px;bottom:79px;width:360px;height:134px;z-index:3;background:#d5efe9;border-width:1px 1px 0 0;transform-origin:right center;transition:transform .4s ease,opacity .4s ease,visibility .4s}
+#call[hidden]{display:block!important;visibility:hidden;opacity:0;transform:perspective(900px) rotateY(-90deg)}
+#call p{margin:0 0 10px;font-size:22px}
+#mute{flex:1}
+#hang{flex:1;background:#b3362e;color:#fff}
+@media(prefers-reduced-motion:reduce){#call{transition:none}}
+#panel #plist.pad{grid-template-columns:repeat(3,1fr);gap:6px}
+#panel #plist.pad button{height:48px;min-width:0;padding:0;text-align:center}
+#plist.pad div{grid-column:1/-1;font-size:28px;height:32px;text-align:center}
+#plist small{font-weight:400;font-size:16px}
+#plist button:disabled{opacity:.45;cursor:default}
+:where(#screen.dark) button{background:#22363a;color:#d6f0ea}
+#screen.dark{background:#121a1c;color:#eef4f3}
+#screen.dark .card{background:#161e21;border-color:#2b3d41}
+#screen.dark #music,#screen.dark #dock{background:#132422}
+#screen.dark #call{background:#173a34}
+#screen.dark #status{background:#0b4a45}
+#screen.dark #map path[stroke="#fff"]{stroke:#33454c}
+#screen.dark #map path[fill="#b7dcf0"]{fill:#15384a}
+#screen.dark #map path[fill="#cde8c4"]{fill:#1e3a2a}
+#screen.dark #plist.apps button:nth-child(4n+1){background:#143c36;color:#9fe3d5}
+#screen.dark #plist.apps button:nth-child(4n+2){background:#1a2e4d;color:#a9c8f5}
+#screen.dark #plist.apps button:nth-child(4n+3){background:#46291a;color:#ffbf93}
+#screen.dark #plist.apps button:nth-child(4n){background:#31264a;color:#cdb8f5}
+#status{z-index:4;touch-action:none;cursor:pointer}
+#shade{left:0;right:0;top:56px;bottom:213px;z-index:2;overflow:auto;padding:14px 14px 34px;border-bottom-width:1px!important;transition:transform .35s ease,visibility .35s}
+#shade[hidden]{display:block!important;visibility:hidden;transform:translateY(-110%)}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#shade .tiles button{height:72px;min-width:0;padding:0;font-size:14px;border-radius:14px}
+#shade .tiles .ms{display:block;margin:0 auto 2px;font-size:28px}
+.slide{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:16px}
+.slide input{flex:1;height:28px;accent-color:#0f766e}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cols section{border:1px solid #c4ddd7;border-radius:14px;padding:12px}
+#screen.dark .cols section{border-color:#2b3d41}
+.cols h3{margin:0 0 6px;font-size:20px}
+.cols dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:5px;font-size:17px}
+.cols dt{opacity:.7}.cols dd{margin:0;font-weight:600}
+.cols meter{grid-column:1/-1;width:100%;height:10px}
+#grip{position:absolute;left:0;right:0;bottom:0;text-align:center;touch-action:none;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#shade{transition:none}}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="screen">
+<div id="map" role="region" aria-label="Karte"></div>
+<div class="card" id="status" role="button" tabindex="0" aria-label="Übersicht öffnen oder schließen"><span id="turn"><span class="ms" id="turnicon" aria-hidden="true">explore</span><span id="dist"></span><span id="street"></span></span><span style="display:flex;gap:14px;align-items:center"><span class="ms" role="img" aria-label="Mobilfunk">signal_cellular_alt</span><span class="ms" role="img" aria-label="Bluetooth">bluetooth</span>4 °C<span id="clock"></span></span></div>
+<div class="card" id="music"><p id="song">Songtitel, Interpret</p><div class="row">
+<button aria-label="Vorheriger Titel" data-skip="-1"><span class="ms">skip_previous</span></button>
+<button aria-label="Wiedergabe" id="play"><span class="ms">play_arrow</span></button>
+<button aria-label="Nächster Titel" data-skip="1"><span class="ms">skip_next</span></button></div></div>
+<div class="card" id="panel" hidden><button id="back" aria-label="Zurück zur App-Liste" hidden><span class="ms">arrow_back</span></button><h2 id="ptitle"></h2><div class="list" id="plist"></div></div>
+<div class="card" id="shade" hidden>
+<div class="tiles"><button data-q="dark" aria-pressed="false"><span class="ms" aria-hidden="true">dark_mode</span>Dunkel</button><button data-q="bt" aria-pressed="true"><span class="ms" aria-hidden="true">bluetooth</span>Bluetooth</button><button data-q="wifi" aria-pressed="false"><span class="ms" aria-hidden="true">wifi</span>WLAN</button><button data-q="hot" aria-pressed="false"><span class="ms" aria-hidden="true">wifi_tethering</span>Hotspot</button><button data-q="mute" aria-pressed="false"><span class="ms" aria-hidden="true">volume_off</span>Stumm</button><button data-q="dnd" aria-pressed="false"><span class="ms" aria-hidden="true">do_not_disturb_on</span>Nicht stören</button></div>
+<label class="slide">Helligkeit<input type="range" id="bright" min="50" max="100" value="100"></label>
+<div class="cols"><section><h3><span class="ms" aria-hidden="true">smartphone</span> iPhone von Alex</h3><dl><dt>Akku</dt><dd>76 %</dd><meter value="76" min="0" max="100" aria-label="Akku"></meter><dt>Netz</dt><dd>LTE, gut</dd><dt>Speicher frei</dt><dd>41 GB</dd><dt>Verpasste Anrufe</dt><dd>2</dd><dt>Nachrichten</dt><dd>3</dd></dl></section><section><h3><span class="ms" aria-hidden="true">directions_car</span> Mein Auto</h3><dl><dt>Tank</dt><dd>58 %</dd><meter value="58" min="0" max="100" aria-label="Tank"></meter><dt>Reichweite</dt><dd>320 km</dd><dt>Batterie</dt><dd>12,6 V</dd><dt>Kühlwasser</dt><dd>88 °C</dd><dt>Öltemperatur</dt><dd>92 °C</dd><dt>Reifendruck</dt><dd>2,4 bar</dd><dt>Türen</dt><dd>zu</dd><dt>Fahrt heute</dt><dd>42 km</dd><dt>Service in</dt><dd>4.200 km</dd></dl></section></div>
+<div id="grip" role="button" tabindex="0" aria-label="Schließen">━━━</div></div>
+<div class="card" id="toast" hidden><p style="margin:0 0 12px;font-size:24px">Anruf von Alex</p><div class="row"><button id="yes" style="background:#1f7a45;color:#fff;flex:1">Annehmen</button><button id="no" style="background:#b3362e;color:#fff;flex:1">Ablehnen</button></div></div>
+<div class="card" id="call" hidden><p><span id="who"></span> · <span id="dur">0:00</span></p><div class="row"><button id="mute" aria-label="Mikrofon stumm" aria-pressed="false"><span class="ms">mic_off</span></button><button id="hang" aria-label="Auflegen"><span class="ms">call_end</span></button></div></div>
+<div id="full" hidden></div>
+<div class="card" id="dock">
+<button class="po" id="pback" aria-label="Zurück"><span class="ms">arrow_back</span></button>
+<button class="po" id="home" aria-label="OpenHead-Startansicht"><span class="ms">home</span></button>
+<button data-p="Telefon" aria-label="Telefon" aria-pressed="false"><span class="ms">call</span></button>
+<button data-p="Radio" aria-label="Radio" aria-pressed="false"><span class="ms">radio</span></button>
+<button data-p="Einstellungen" aria-label="Einstellungen" aria-pressed="false"><span class="ms">settings</span></button>
+<button id="ring" aria-label="Testanruf"><span class="ms">ring_volume</span></button>
+<div style="flex:1"></div>
+<button aria-label="Leiser" data-vol="-1"><span class="ms">volume_down</span></button>
+<div id="vol" style="align-self:center;font-size:24px;width:32px;text-align:center">8</div>
+<button aria-label="Lauter" data-vol="1"><span class="ms">volume_up</span></button>
+<button id="dback" aria-label="Zurück"><span class="ms">arrow_back</span></button>
+<button data-p="Apps" aria-label="Startmenü" aria-pressed="false"><span class="ms">home</span></button>
+</div>
+</div></div>
+<script>
+const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s);
+let h=800,open=null,vol=8,track=0,playing=false;
+const songs=['Songtitel, Interpret','Zweiter Titel, Interpret','Dritter Titel, Band'];
+const appIcons={AirPlay:'airplay',Bluetooth:'bluetooth',FM:'radio','DAB+':'cell_tower',Telefon:'call',CarPlay:'directions_car','Android Auto':'android',Navi:'navigation',Kamera:'videocam',Fahrzeug:'speed',Wetter:'partly_cloudy_day',Parken:'local_parking',Store:'storefront',Fahrtenbuch:'menu_book'};
+const panels={Apps:['AirPlay','Bluetooth','FM','DAB+','Telefon','CarPlay','Android Auto','Navi','Kamera','Fahrzeug','Wetter','Parken','Store'],Telefon:['Alex','Werkstatt','Zuhause'],Radio:['Sender 1','Sender 2','Sender 3','DAB+ Suche'],Einstellungen:['Fahrzeugprofil','Bluetooth','Display','Ton']};
+function fit(){const s=Math.min(1,(innerWidth-24)/720,Math.max(.4,(innerHeight-24)/h));$('#screen').style.height=h+'px';$('#screen').style.transform=`scale(${s})`;$('#wrap').style.width=720*s+'px';$('#wrap').style.height=h*s+'px'}
+all('[data-p]').forEach(b=>b.onclick=()=>{open=open===b.dataset.p?null:b.dataset.p;all('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===open));$('#panel').hidden=!open;if(!open)return;$('#back').hidden=true;$('#plist').classList.remove('view','pad');$('#ptitle').textContent=open;$('#ptitle').hidden=open==='Apps';$('#plist').classList.toggle('apps',open==='Apps');$('#plist').replaceChildren(...panels[open].map(t=>{const e=document.createElement('button');if(open==='Apps'){e.setAttribute('aria-label',t);const i=document.createElement('span');i.className='ms';i.setAttribute('aria-hidden','true');i.textContent=appIcons[t];e.append(i)}else e.textContent=t;e.onclick=()=>{if(open==='Apps')openApp(t);else all('#plist button').forEach(x=>x.setAttribute('aria-pressed',x===e))};return e}));if(open==='Telefon')phone()});
+all('[data-skip]').forEach(b=>b.onclick=()=>{track=(track+ +b.dataset.skip+songs.length)%songs.length;$('#song').textContent=songs[track]});
+$('#play').onclick=()=>{playing=!playing;$('#play .ms').textContent=playing?'pause':'play_arrow';$('#play').setAttribute('aria-label',playing?'Pause':'Wiedergabe')};
+all('[data-vol]').forEach(b=>b.onclick=()=>{vol=Math.max(0,Math.min(20,vol+ +b.dataset.vol));$('#vol').textContent=vol});
+$('#ring').onclick=()=>$('#toast').hidden=false;
+$('#yes').onclick=$('#no').onclick=()=>$('#toast').hidden=true;
+const row=a=>a.map(t=>`<button>${t}</button>`).join('');
+const views={
+Kamera:'<svg viewBox="0 0 320 200" width="100%" role="img" aria-label="Kamerabild (Platzhalter)"><rect width="320" height="200" fill="#33434a"/><path d="M40 200L110 60M280 200L210 60" stroke="#ffd23f" stroke-width="6"/><path d="M62 156H258" stroke="#ff5a3c" stroke-width="6"/></svg>',
+Wetter:'<strong>4°</strong><p>Regen</p><p>Heute Abend 2°</p>',
+Fahrzeug:'<strong>0</strong><p>km/h</p><p>Kühlwasser 88 °C</p><p>Batterie 12,6 V</p>',
+Parken:'<p>Noch kein Standort gemerkt.</p><button onclick="this.previousElementSibling.textContent=\'Standort gemerkt, \'+document.getElementById(\'clock\').textContent">Standort merken</button>',
+AirPlay:'<p>Bereit. Wähle „OpenHead“ am iPhone.</p>',
+Bluetooth:'<p>Sichtbar als „OpenHead“</p>'+row(['Gerät koppeln']),
+FM:row(['Sender 1','Sender 2','Sender 3']),
+'DAB+':row(['DAB Sender 1','DAB Sender 2','Suchlauf']),
+Telefon:row(['Alex','Werkstatt','Zuhause'])};
+const btn=(i,l,a='')=>`<button aria-label="${l}" ${a}><span class="ms" aria-hidden="true">${i}</span></button>`;
+let goBack=()=>{};const play="onclick=\"document.getElementById('play').click()\"";
+function openFull(t){const f=$('#full'),ios=t==='CarPlay';f.className=ios?'ios':'gm';
+const nav='<div class="box"><span class="ms" style="font-size:80px">navigation</span>In 300 m rechts</div>',media=`<div class="box">${$('#song').textContent}${btn('play_arrow','Wiedergabe oder Pause',play)}</div>`;
+const rail=btn('navigation','Navigation')+btn('call','Telefon')+btn('mic','Sprachassistent');
+f.innerHTML=ios?`<div class="rail">${rail}</div>${nav}${media}`:`<div class="top">${nav}${media}</div><div class="rail">${rail}</div>`;
+f.hidden=false;$('[data-p=Apps]').click();swapDock(true);
+const start=f.innerHTML;goBack=()=>{f.innerHTML=start};
+f.onclick=e=>{const b=e.target.closest('button'),l=b&&b.getAttribute('aria-label');if(l==='Navigation')goBack();if(l==='Telefon'||l==='Sprachassistent')f.querySelector('.box').innerHTML=l==='Telefon'?'Alex<br>Werkstatt<br>Zuhause':'Ich höre zu …'}}
+$('#pback').onclick=()=>goBack();
+$('#home').onclick=()=>{$('#full').hidden=true;swapDock(false)};
+function openApp(t){if(t==='CarPlay'||t==='Android Auto')return openFull(t);const l=$('#plist');l.className='list';void l.offsetWidth;l.classList.add('view');$('#ptitle').hidden=false;$('#ptitle').textContent=t;$('#back').hidden=false;l.innerHTML=views[t]||'<p>Noch nicht im Prototyp.</p>';if(t==='Telefon')phone();if(t==='Store')store()}
+$('#back').onclick=()=>{open=null;$('[data-p=Apps]').click()};
+let timer;
+function startCall(n){clearInterval(timer);let s=0;$('#who').textContent=n;$('#dur').textContent='0:00';$('#mute').setAttribute('aria-pressed','false');$('#call').hidden=false;timer=setInterval(()=>{s++;$('#dur').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},1000)}
+const contacts=[['Alex','0171 3920001'],['Ben','0171 3920002'],['Clara','0171 3920003'],['Jonas','0171 3920004'],['Lea','0171 3920005'],['Mara','0171 3920006'],['Werkstatt','030 23125001'],['Zuhause','030 23125002']];
+let dial='',caller='030 23125099';
+function phone(){const l=$('#plist');l.className='list';$('#ptitle').hidden=false;$('#back').hidden=open!=='Apps';l.innerHTML='<button data-pad>Nummernblock</button>'+contacts.map(([n,num])=>`<button data-call="${n}">${n}<br><small>${num}</small></button>`).join('')}
+function pad(){const l=$('#plist');l.className='list pad';$('#ptitle').hidden=true;$('#back').hidden=true;dial='';l.innerHTML='<div aria-live="polite"></div>'+[...'123456789*0#'].map(k=>`<button data-key="${k}">${k}</button>`).join('')+'<button data-list>Liste</button><button data-del aria-label="Löschen"><span class="ms">backspace</span></button><button data-dial aria-label="Anrufen" style="background:#1f7a45;color:#fff"><span class="ms">call</span></button>'}
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.call)startCall(d.call);if('pad' in d)pad();if('list' in d)phone();if(d.key)dial=(dial+d.key).slice(0,15);if('del' in d)dial=dial.slice(0,-1);if(d.key||'del' in d)$('#plist div').textContent=dial;if('dial' in d&&dial){const c=contacts.find(x=>x[1].replace(/ /g,'')===dial);startCall(c?c[0]:dial)}});
+$('#yes').addEventListener('click',()=>startCall(caller));
+$('#ring').addEventListener('click',()=>{caller=caller==='Alex'?'030 23125099':'Alex';$('#toast p').textContent='Anruf von '+caller});
+$('#mute').onclick=()=>$('#mute').setAttribute('aria-pressed',$('#mute').getAttribute('aria-pressed')!=='true');
+$('#hang').onclick=()=>{clearInterval(timer);$('#call').hidden=true};
+let installed=false;
+views.Fahrtenbuch='<p>Noch keine Fahrten.</p><button>Fahrt starten</button>';
+const icon=n=>`<span class="ms" aria-hidden="true">${n}</span> `;
+function store(){const l=$('#plist');l.className='list';l.innerHTML=`<button data-detail>${icon('menu_book')}Fahrtenbuch</button>`+[['podcasts','Podcasts'],['local_gas_station','Spritpreise'],['explore','Ausflugsziele']].map(([i,n])=>`<button disabled>${icon(i)}${n}</button>`).join('')}
+function detail(){const l=$('#plist');l.className='list';l.innerHTML=`<p>${icon('menu_book')}<b>Fahrtenbuch</b></p><p style="font-size:18px">Drittanbieter-App, hält deine Fahrten mit Datum und Strecke fest.</p><button data-install aria-pressed="true">${installed?'Öffnen':'Installieren'}</button><button data-store>Zum Store</button>`}
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('detail' in d)detail();if('store' in d)store();if('install' in d){if(installed)return openApp('Fahrtenbuch');b.disabled=true;b.textContent='Wird installiert …';setTimeout(()=>{installed=true;panels.Apps.push('Fahrtenbuch');b.disabled=false;b.textContent='Öffnen'},1500)}});
+panels.Einstellungen.push('Dunkelmodus: Aus');
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.textContent.startsWith('Dunkelmodus'))return;const on=$('#screen').classList.toggle('dark'),a=panels.Einstellungen;b.textContent=a[a.length-1]='Dunkelmodus: '+(on?'An':'Aus');b.setAttribute('aria-pressed',on)});
+function swapDock(proj){const d=$('#dock');if(d.classList.contains('proj')===proj)return;
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.toggle('proj',proj);return}
+const old=d.cloneNode(true),o={duration:400,easing:'ease'},x=proj?100:-100;old.inert=true;d.after(old);d.classList.toggle('proj',proj);
+d.animate([{transform:`translateX(${x}%)`},{transform:'none'}],o);
+old.animate([{transform:'none'},{transform:`translateX(${-x}%)`}],{...o,fill:'forwards'}).onfinish=()=>old.remove()}
+function shade(open){$('#shade').hidden=!open;if(open)$('[data-q=dark]').setAttribute('aria-pressed',$('#screen').classList.contains('dark'))}
+for(const [el,isGrip] of [[$('#status'),false],[$('#grip'),true]]){let y=null;el.onpointerdown=e=>{y=e.clientY;el.setPointerCapture(e.pointerId)};el.onpointerup=e=>{if(y===null)return;const d=e.clientY-y;y=null;shade(isGrip?false:d>20||(d>-20&&$('#shade').hidden))};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();shade(!isGrip&&$('#shade').hidden)}}}
+$('#bright').oninput=e=>$('#screen').style.filter=`brightness(${e.target.value}%)`;
+all('[data-q]').forEach(b=>b.onclick=()=>{let on=b.getAttribute('aria-pressed')!=='true';if(b.dataset.q==='dark'){on=$('#screen').classList.toggle('dark');const a=panels.Einstellungen,t='Dunkelmodus: '+(on?'An':'Aus');a[a.length-1]=t;all('#plist button').forEach(x=>{if(x.textContent.startsWith('Dunkelmodus')){x.textContent=t;x.setAttribute('aria-pressed',on)}})}b.setAttribute('aria-pressed',on)});
+$('[data-q=dark]').setAttribute('aria-label','Dunkelmodus');
+addEventListener('resize',fit);fit();
+</script>
+<style>
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+#setup *{box-sizing:border-box}
+#setup select,#setup input:not([type=range]){color-scheme:light;background:#fff;color:#14191f;border:2px solid #c4ddd7;padding:0 14px}
+#screen.dark #setup select,#screen.dark #setup input:not([type=range]){color-scheme:dark;background:#161e21;color:#eef4f3;border-color:#2b3d41}
+#setup #sbody select,#setup #sbody input[data-f=model]{width:calc(50% - 5px);display:inline-block;vertical-align:top}
+#setup #sbody select{margin-right:10px}
+#osk div{display:flex;gap:6px;margin-bottom:6px}
+#osk button{flex:1;min-width:0;height:46px;padding:0;border-radius:8px}
+#setup select:focus,#setup input:focus{outline:3px solid #0f766e;outline-offset:-1px}
+#sbody{overflow-x:hidden!important}
+#setup{position:absolute;inset:0;z-index:6;background:#eaf5f2;color:#14191f;display:flex;flex-direction:column;padding:28px;box-sizing:border-box}
+#screen.dark #setup{background:#10201e;color:#eef4f3}
+#setup h2{font-size:34px;margin:14px 0 6px}
+#setup p{font-size:20px;margin:0 0 16px}
+#sbody{flex:1;overflow:auto;animation:flip .4s ease}
+#sbody .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sbody select,#sbody input{font:20px Barlow,sans-serif;height:56px;border-radius:10px;width:100%;margin-bottom:10px}
+#snav{display:flex;gap:10px}
+#snav button{flex:1}
+#sbar{width:100%;height:8px;accent-color:#0f766e}
+@media(prefers-reduced-motion:reduce){#sbody{animation:none}}
+</style>
+<script>
+{const el=document.createElement('div');el.id='setup';el.hidden=true;$('#screen').append(el);
+const allApps=[...panels.Apps].filter(a=>a!=='Fahrtenbuch');
+let i=0,c,shown=-1;
+const fresh=()=>({make:'VW',model:'',bt:false,con:['AirPlay','CarPlay','Android Auto','FM','DAB+'],dark:$('#screen').classList.contains('dark'),bright:$('#bright').value,trip:installed});
+const opt=(k,v,on,label=v)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
+const steps=[
+['Willkommen bei OpenHead','In ein paar Schritten ist alles eingerichtet.',()=>''],
+['Fahrzeug','Daraus folgt das CAN-Profil. Es wird nur mitgelesen.',()=>`<select data-f="make" aria-label="Marke">${['VW','Opel','Ford','BMW','Mercedes','Nissan','Andere'].map(m=>`<option${m===c.make?' selected':''}>${m}</option>`).join('')}</select><input data-f="model" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Modell" placeholder="Modell">${kbd()}`],
+['Handy','Sichtbar als „OpenHead“.',()=>opt('bt','1',c.bt,c.bt?'Gekoppelt':'Handy koppeln')],
+['Verbindungen','Was möchtest du nutzen?',()=>['AirPlay','CarPlay','Android Auto','FM','DAB+'].map(v=>opt('con',v,c.con.includes(v))).join('')],
+['Aussehen','Hell oder dunkel?',()=>opt('dark','0',!c.dark,'Hell')+opt('dark','1',c.dark,'Dunkel')+`<label style="grid-column:1/-1">Helligkeit<input type="range" min="50" max="100" value="${c.bright}" data-f="bright"></label>`],
+['Apps','Aus dem Store dazu:',()=>opt('trip','1',c.trip,'Fahrtenbuch')],
+['Fertig','Alles bereit.',()=>''] ];
+function draw(){const [t,p,body]=steps[i];el.innerHTML=`<progress id="sbar" max="${steps.length}" value="${i+1}" aria-label="Fortschritt"></progress><div id="sbody"><h2>${t}</h2><p>${i===2?`Sichtbar als „${((c.make==='Andere'?'':c.make+' ')+c.model).replace(/[<>&]/g,'').trim()||'OpenHead'}“.`:p}</p><div class="${i===1?'':'opts'}">${body()}</div></div><div id="snav"><button data-n="${i?'back':'skip'}">${i?'Zurück':'Überspringen'}</button><button data-n="next" aria-pressed="true">${i===steps.length-1?'Los geht’s':'Weiter'}</button></div>`;const m=el.querySelector('[data-f=model]');if(m)m.value=c.model;if(shown===i)el.querySelector('#sbody').style.animation='none';shown=i}
+function close(){el.hidden=true;try{localStorage.setItem('oh-setup','1')}catch(e){}}
+function apply(){if($('#screen').classList.contains('dark')!==c.dark)$('[data-q=dark]').click();$('#bright').value=c.bright;$('#bright').dispatchEvent(new Event('input'));$('.cols section+section h3').lastChild.textContent=' '+(c.make==='Andere'?'Mein Auto':c.make+' '+c.model);setCar((c.make==='Andere'?'':c.make+' ')+c.model);installed=c.trip;panels.Apps.splice(0,panels.Apps.length,...allApps.filter(a=>!['AirPlay','CarPlay','Android Auto','FM','DAB+'].includes(a)||c.con.includes(a)),...(c.trip?['Fahrtenbuch']:[]),...(panels.Apps.includes('RadioBrowser')?['RadioBrowser']:[]))}
+let shift=false;
+function kbd(){return '<div id="osk">'+['1234567890','QWERTZUIOPÜ','ASDFGHJKLÖÄ','⇧YXCVBNM-⌫',' '].map(r=>'<div>'+[...r].map(k=>k==='⇧'?`<button data-kb="shift" aria-label="Umschalten" aria-pressed="${shift}">⇧</button>`:k==='⌫'?'<button data-kb="del" aria-label="Löschen"><span class="ms">backspace</span></button>':k===' '?'<button data-kb=" " class="space">Leerzeichen</button>':`<button data-kb="${k}">${k}</button>`).join('')+'</div>').join('')+'</div>'}
+function type(k,b){const m=el.querySelector('[data-f=model]');if(k==='shift'){shift=!shift;b.setAttribute('aria-pressed',shift);return}if(k==='del')c.model=c.model.slice(0,-1);else if(c.model.length<24){const up=(!c.model||/[ -]$/.test(c.model))!==shift;c.model+=up?k:k.toLowerCase();shift=false;el.querySelector('[data-kb=shift]').setAttribute('aria-pressed',false)}m.value=c.model}
+el.oninput=e=>{const f=e.target.dataset.f;if(f)c[f]=e.target.value};
+el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const {n,k,v}=b.dataset;if(b.dataset.kb!==undefined)return type(b.dataset.kb,b);if(n){if(n==='skip')return close();if(n==='next'&&i===steps.length-1){apply();return close()}i+=n==='next'?1:-1;return draw()}if(k==='con')c.con=c.con.includes(v)?c.con.filter(x=>x!==v):[...c.con,v];else if(k==='dark')c.dark=v==='1';else if(k==='din')c.din=v;else c[k]=!c[k];draw()};
+const start=()=>{i=0;shown=-1;c=fresh();el.hidden=false;draw()};
+panels.Einstellungen.unshift('Einrichtung starten');
+$('#plist').addEventListener('click',e=>{if(e.target.closest('button')?.textContent==='Einrichtung starten')start()});
+function setCar(name){name=name.replace(/[<>&]/g,'').trim();if(!name)return;views.AirPlay=`<p>Bereit. Wähle „${name}“ am iPhone.</p>`;views.Bluetooth=`<p>Sichtbar als „${name}“</p><button>Gerät koppeln</button>`;try{localStorage.setItem('oh-car',name)}catch(e){}}
+try{setCar(localStorage.getItem('oh-car')||'')}catch(e){}
+let done=false;try{done=!!localStorage.getItem('oh-setup')}catch(e){}
+if(!done)start()}
+</script>
+<style>
+#map{z-index:0;background:#eef3e8}
+#screen.dark #map{background:#121a1c}
+#map .maplibregl-ctrl-top-left{top:56px}
+#map .maplibregl-ctrl-attrib{font-size:12px;color:#14191f}
+#map .maplibregl-ctrl-attrib button{min-width:0;height:24px;width:24px}
+.pos{width:26px;height:26px;border-radius:50%;background:#0f766e;border:5px solid #fff;box-shadow:0 1px 6px #0006}
+.dest{width:20px;height:20px;border-radius:50%;background:#e8590c;border:5px solid #fff;box-shadow:0 1px 6px #0006}
+#mapbtns{position:absolute;left:14px;top:100px;z-index:1;display:flex;flex-direction:column;gap:10px}
+#mapbtns button{box-shadow:0 2px 8px #0004}
+#turn{display:flex;gap:8px;align-items:center;min-width:0}
+#turn #street{max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+#tacho{left:14px;bottom:93px;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding:0;box-shadow:0 2px 8px #0003;pointer-events:none}
+#tacho b{font-size:34px}
+#tacho span{font-size:14px}
+#screen:has(#navcard:not([hidden])) #tacho{bottom:227px}
+#limit{left:108px;bottom:103px;width:64px;height:64px;box-sizing:border-box;border-radius:50%;border:7px solid #d5222a;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;position:absolute;pointer-events:none}
+#limit[hidden]{display:none}
+#screen:has(#navcard:not([hidden])) #limit{bottom:237px}
+#tacho.over{color:#d5222a}
+#navcard{left:0;bottom:79px;width:360px;height:134px;z-index:1;border-width:1px 1px 0 0!important}
+#navcard p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px}
+#navcard b{font-size:22px}
+#navcard{padding:10px 16px}
+#navcard .row button{flex:1;height:56px}
+#navcard .row #vbtn{flex:none;width:56px;padding:0}
+#vmenu{position:absolute;left:8px;bottom:142px;width:300px;max-height:300px;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 18px #0006}
+#vmenu[hidden]{display:none}
+#vmenu div{display:flex;align-items:center;gap:8px;font-size:18px}
+#vmenu span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#vmenu button{flex:none;min-height:52px;min-width:52px}
+.via{width:16px;height:16px;border-radius:50%;background:#fff;border:5px solid #e8590c}
+#pgo:disabled{opacity:.6}
+#newdest[hidden]{display:none}
+#pmenu{display:flex;flex-direction:column;gap:6px}
+#navcard p{line-height:1.25;margin-bottom:8px}
+#navmsg{position:absolute;left:92px;top:100px;max-width:240px;z-index:1;margin:0;padding:8px 12px;border-radius:8px;background:#14191fdd;color:#fff;font-size:16px}
+#toast{z-index:7}
+#search{position:absolute;inset:0 0 80px;z-index:5;background:#eaf5f2;display:flex;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box}
+#screen.dark #search{background:#10201e}
+#search .row input{flex:1;min-width:0;height:56px;box-sizing:border-box;border-radius:10px;border:2px solid #c4ddd7;padding:0 14px;font:20px Barlow,sans-serif;background:#fff;color:#14191f}
+#screen.dark #search .row input{background:#161e21;color:#eef4f3;border-color:#2b3d41}
+#results{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;font-size:18px}
+#results button{height:52px;min-width:0;padding:0 10px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
+#results small{display:block;font-weight:400}
+#nkbd div{display:flex;gap:6px;margin-top:6px}
+#nkbd button{flex:1;min-width:0;height:44px;padding:0;border-radius:8px}
+#nkbd .wide{flex:4}
+</style>
+<script>
+{
+const START=[13.3777,52.5163]; // Ersatz-Startpunkt ohne GPS: Berlin
+const screenEl=$('#screen'),mapEl=$('#map');
+const make=(tag,id,html,cls='')=>{const e=document.createElement(tag);e.id=id;e.className=cls;e.innerHTML=html;e.hidden=true;screenEl.append(e);return e};
+const ic=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
+const btns=make('div','mapbtns',`<button id="find" aria-label="Ziel suchen">${ic('search')}</button><button id="center" aria-label="Auf Position zentrieren">${ic('my_location')}</button>`);
+const card=make('div','navcard','<p id="eta"></p><div class="row"><button id="demo">Demo-Fahrt</button><button id="stop">Beenden</button></div>','card');
+const msg=make('p','navmsg','');msg.setAttribute('role','status');
+const search=make('div','search',`<div class="row"><input id="q" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Ziel" placeholder="Wohin?"><button id="qclose" aria-label="Suche schließen">${ic('close')}</button></div><div id="results" aria-live="polite"></div><div id="nkbd"></div>`);
+let msgTimer;
+const say=t=>{msg.textContent=t;msg.hidden=false;clearTimeout(msgTimer);msgTimer=setTimeout(()=>msg.hidden=true,5000)};
+const status=(icon,dist,street='')=>{$('#turnicon').textContent=icon;$('#dist').textContent=dist;$('#street').textContent=street};
+status('explore','Kein Ziel');
+const tacho=make('div','tacho','<b>0</b><span>km/h</span>','card');tacho.hidden=false;
+let lastFix=null,fixTimer;
+const sign=make('div','limit','');sign.setAttribute('aria-label','Tempolimit');
+const showSpeed=v=>{const k=Math.round(Math.max(0,v)*3.6);tacho.firstChild.textContent=k;const f=$('#plist strong');if(f&&$('#ptitle').textContent==='Fahrzeug')f.textContent=k};
+function gpsSpeed(p){const at=[p.coords.longitude,p.coords.latitude],t=p.timestamp;let v=p.coords.speed;
+if(v==null)v=lastFix&&t>lastFix.t&&p.coords.accuracy<50?metres(lastFix.at,at)/(t-lastFix.t)*1000:0;
+lastFix={at,t};showSpeed(v<1?0:v);clearTimeout(fixTimer);fixTimer=setTimeout(()=>{if(!demo)showSpeed(0)},5000)}
+
+if(!window.maplibregl){say('Karte konnte nicht geladen werden. Internet prüfen.')}else{
+btns.hidden=false;
+let pos=START,look=null,gps=false,follow=true,route=null,dest=null,demo=null,vias=[],viaPins=[],ready=false,lastReroute=0,offCount=0,request=0;
+const map=new maplibregl.Map({container:mapEl,style:'https://tiles.openfreemap.org/styles/liberty',center:pos,zoom:14,attributionControl:false});
+map.addControl(new maplibregl.AttributionControl({compact:true}),'top-left');
+const el=c=>{const d=document.createElement('div');d.className=c;return d};
+const me=new maplibregl.Marker({element:el('pos')}).setLngLat(pos).addTo(map);
+const pin=new maplibregl.Marker({element:el('dest')});
+
+// Karte in den OpenHead-Farben, hell und dunkel
+function paint(){if(!ready)return;const d=screenEl.classList.contains('dark');
+const col=d?{bg:'#121a1c',water:'#15384a',green:'#1e3a2a',house:'#1c272b',road:'#33454c',edge:'#121a1c',text:'#cfe0de',halo:'#121a1c'}
+:{bg:'#eef3e8',water:'#b7dcf0',green:'#cde8c4',house:'#e0e5da',road:'#ffffff',edge:'#d5dccd',text:'#2c3a40',halo:'#ffffff'};
+for(const l of map.getStyle().layers){const s=l['source-layer']||'',set=(k,v)=>map.setPaintProperty(l.id,k,v);
+if(l.id.startsWith('oh-'))continue;
+if(l.type==='background')set('background-color',col.bg);
+else if(l.type==='raster')map.setLayoutProperty(l.id,'visibility','none');
+else if(l.type==='fill'){set('fill-pattern',undefined);set('fill-color',s.startsWith('water')?col.water:/park|landcover/.test(s)?col.green:s==='building'?col.house:/transportation/.test(s)?col.road:col.bg)}
+else if(l.type==='fill-extrusion')set('fill-extrusion-color',col.house);
+else if(l.type==='line')set('line-color',s.startsWith('water')?col.water:/transportation/.test(s)?(/casing/.test(l.id)?col.edge:col.road):col.edge);
+else if(l.type==='symbol'){set('text-color',col.text);set('text-halo-color',col.halo)}}}
+new MutationObserver(paint).observe(screenEl,{attributes:true,attributeFilter:['class']});
+
+const line=c=>({type:'Feature',geometry:{type:'LineString',coordinates:c}});
+function drawRoute(){if(ready)map.getSource('oh-route').setData(line(route?route.pts:[]))}
+map.on('load',()=>{ready=true;paint();
+const first=map.getStyle().layers.find(l=>l.type==='symbol')?.id;
+map.addSource('oh-route',{type:'geojson',data:line([])});
+for(const [id,color,width] of [['oh-casing','#ffffff',14],['oh-line','#e8590c',9]])map.addLayer({id,type:'line',source:'oh-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':width}},first);
+drawRoute()});
+
+const pad=()=>({top:56,bottom:214,left:0,right:$('#panel').hidden?0:360});
+const rad=Math.PI/180;
+const metres=(a,b)=>Math.hypot((b[0]-a[0])*Math.cos((a[1]+b[1])/2*rad),b[1]-a[1])*111320;
+const bearing=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*rad),b[1]-a[1])/rad;
+function view(brg){if(!follow)return;map.easeTo({center:pos,padding:pad(),duration:demo?150:400,...(demo&&{easing:t=>t}),...(route?{zoom:16,pitch:45,bearing:brg??map.getBearing()}:{pitch:0,bearing:0})})}
+map.on('dragstart',()=>follow=false);map.on('zoomstart',e=>{if(e.originalEvent)follow=false});
+$('#center').onclick=()=>{follow=true;view()};
+
+// Valhalla liefert die Linie als kodierte Polyline mit 6 Nachkommastellen
+function decode(s){let i=0,lat=0,lon=0;const out=[],next=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){lat+=next();lon+=next();out.push([lon/1e6,lat/1e6])}return out}
+const icons={9:'turn_slight_right',10:'turn_right',11:'turn_sharp_right',12:'u_turn_right',13:'u_turn_left',14:'turn_sharp_left',15:'turn_left',16:'turn_slight_left',18:'turn_slight_right',19:'turn_slight_left',20:'turn_slight_right',21:'turn_slight_left',23:'fork_right',24:'fork_left',25:'merge',26:'roundabout_right',27:'roundabout_right',37:'merge',38:'merge',4:'flag',5:'flag',6:'flag'};
+const fmt=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+function speak(t){if(!window.speechSynthesis||$('[data-q=mute]').getAttribute('aria-pressed')==='true')return;const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';t=t.replace(/\b([ABLK]) ?(\d+)\b/g,(_,k,n)=>({A:'Autobahn',B:'Bundesstraße',L:'Landstraße',K:'Kreisstraße'})[k]+' '+n);u.text=t;speechSynthesis.cancel();speechSynthesis.speak(u)}
+
+// Ansagen in Stufen: Vorwarnung, direkt davor, danach ruhige Strecke. Abstände wachsen mit dem Tempo.
+const spokenDist=m=>m<950?`${Math.max(50,Math.round(m/50)*50)} Metern`:m<1500?'einem Kilometer':`${Math.round(m/1000)} Kilometern`;
+function announce(n,m,to,s){const now=Date.now(),last=route.last;
+if(last&&now>last.t)route.speed=route.speed*.7+Math.max(0,Math.min(50,(s-last.s)/(now-last.t)*1000))*.3;route.last={t:now,s};
+if(m.type===27)return; // Kreisverkehr-Ausfahrt wurde schon bei der Einfahrt genannt
+const v=route.speed,far=Math.max(300,Math.min(1000,v*30)),near=Math.max(50,v*7),goal=m.type>=4&&m.type<=6,done=k=>route.spoken.has(k+n),mark=k=>route.spoken.add(k+n);
+const text=m.verbal_pre_transition_instruction||m.instruction,short=m.verbal_transition_alert_instruction||m.instruction;
+if(m.via&&to>near){if(to<=far&&!done('far')&&to>near*1.6){mark('far');speak(`In ${spokenDist(to)} erreichst du deinen Zwischenstopp.`)}}
+else if(to<=near){if(!done('near')){mark('near');mark('far');if(!goal)speak('Jetzt: '+text)}}
+else if(to<=far){if(!done('far')&&to>near*1.6){mark('far');speak(goal?`In ${spokenDist(to)} erreichst du dein Ziel.`:`In ${spokenDist(to)}: ${short}`)}}
+else if(to>2000&&!done('calm')&&route.spoken.size){mark('calm');speak(`Dem Straßenverlauf für ${Math.round(to/1000)} Kilometer folgen.`)}}
+
+function joinLegs(legs){const pts=[],man=[],stops=[];
+legs.forEach((leg,i)=>{const sh=decode(leg.shape),off=i?pts.length-1:0;pts.push(...(i?sh.slice(1):sh));
+for(const m of leg.maneuvers){const goal=m.type>=4&&m.type<=6;if(i&&m.type>=1&&m.type<=3)continue;
+man.push({...m,begin_shape_index:m.begin_shape_index+off,end_shape_index:m.end_shape_index+off,...(goal&&i<legs.length-1&&{via:true,instruction:'Zwischenstopp'})})}
+if(i<legs.length-1)stops.push(pts.length-1)});
+return {pts,man,stops}}
+async function calc(reroute,added){const id=++request,target=dest;if(reroute)speak('Route wird neu berechnet.');else say('Route wird berechnet …');
+try{const body={locations:[pos,...vias.map(v=>v.at),target.at].map(([lon,lat])=>({lat,lon,type:'break'})),costing:'auto',directions_options:{language:'de-DE',units:'kilometers'}};
+const r=await fetch('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(body)));if(!r.ok)throw 0;
+const {trip}=await r.json();if(id!==request)return;
+const {pts,man,stops}=joinLegs(trip.legs),cum=[0];for(let k=1;k<pts.length;k++)cum[k]=cum[k-1]+metres(pts[k-1],pts[k]);
+route={pts,cum,man,floor:0,vias:stops.map(i=>({at:pts[i],s:cum[i]})),time:trip.summary.time,spoken:new Set,speed:13,last:null};if(!reroute){const min=Math.max(1,Math.round(trip.summary.time/60));speak(`${added?'Zwischenstopp '+added+' hinzugefügt.':'Route nach '+target.name+'.'} ${min===1?'Eine Minute':min+' Minuten'} Fahrzeit.`)}msg.hidden=true;card.hidden=false;pin.setLngLat(target.at).addTo(map);route.ready=loadLimits(route);drawRoute();follow=true;offCount=0;drawVias();progress();return true}
+catch(e){if(id===request)say('Keine Route gefunden. Dienst oder Internet prüfen.');return false}}
+
+// Tempolimits aus OpenStreetMap: Valhalla gibt sie pro Straßenabschnitt zurück. Lange Routen in Stücken.
+function encode(c){let out='',la=0,lo=0;for(const [x,y] of c){const Y=Math.round(y*1e6),X=Math.round(x*1e6);for(let d of [Y-la,X-lo]){d=d<0?~(d<<1):d<<1;while(d>=32){out+=String.fromCharCode((32|(d&31))+63);d>>=5}out+=String.fromCharCode(d+63)}la=Y;lo=X}return out}
+async function loadLimits(r){r.limits=[];const {pts,cum}=r;
+for(let a=0;a<pts.length-1&&r===route;){let b=a+1;while(b<pts.length-1&&b-a<8000&&cum[b+1]-cum[a]<100000)b++;
+try{const res=await fetch('https://valhalla1.openstreetmap.de/trace_attributes',{method:'POST',signal:AbortSignal.timeout(15000),body:JSON.stringify({encoded_polyline:encode(pts.slice(a,b+1)),costing:'auto',shape_match:'walk_or_snap',units:'kilometers',filters:{attributes:['edge.speed_limit','edge.begin_shape_index','edge.end_shape_index','shape'],action:'include'}})});
+if(!res.ok)throw 0;const j=await res.json(),sh=decode(j.shape),d=[0];for(let k=1;k<sh.length;k++)d[k]=d[k-1]+metres(sh[k-1],sh[k]);
+const f=(cum[b]-cum[a])/(d[d.length-1]||1);
+for(const e of j.edges){const v=e.speed_limit==='unlimited'||e.speed_limit===255?Infinity:+e.speed_limit;if(v>0)r.limits.push({from:cum[a]+d[e.begin_shape_index]*f,to:cum[a]+d[e.end_shape_index]*f,v})}
+if(r===route)showLimit()}catch(e){}
+a=b;if(a<pts.length-1)await new Promise(ok=>setTimeout(ok,1100))}}
+const limitAt=(r,m)=>r.limits?.find(l=>m>=l.from&&m<l.to)?.v;
+function showLimit(){const v=route?limitAt(route,route.s||0):undefined;sign.hidden=!v;if(v)sign.textContent=v===Infinity?'∞':v;
+tacho.classList.toggle('over',!!v&&+tacho.firstChild.textContent>v+3)}
+
+function progress(){if(!route)return;const {pts,cum,man}=route,k=Math.cos(pos[1]*rad);let best={d:1e12,s:0,i:0};
+const upTo=route.vias[0]?.s??Infinity;
+for(let i=0;i<pts.length-1;i++){if(cum[i+1]<route.floor||cum[i]>upTo+30)continue;const a=pts[i],b=pts[i+1],x=(b[0]-a[0])*k,y=b[1]-a[1],t=Math.max(0,Math.min(1,(((pos[0]-a[0])*k*x)+((pos[1]-a[1])*y))/(x*x+y*y||1))),p=[a[0]+(b[0]-a[0])*t,a[1]+y*t],d=metres(pos,p);if(d<best.d)best={d,s:cum[i]+metres(a,p),i}}
+const total=cum[cum.length-1],left=total-best.s;
+route.s=best.s;showLimit();
+const stop=route.vias[0];
+if(stop&&metres(pos,stop.at)<25){route.floor=stop.s;route.vias.shift();const done=vias.shift();drawVias();speak(`Zwischenstopp ${done?.name||''} erreicht.`);say('Zwischenstopp erreicht')}
+if(!route.vias.length&&left<25&&best.d<40){status('flag','Ziel erreicht');speak('Du hast dein Ziel erreicht.');end(true);return}
+offCount=best.d>60?offCount+1:0;
+if(!demo&&offCount>2&&Date.now()-lastReroute>15000){lastReroute=Date.now();calc(true)}
+const n=man.findIndex((m,j)=>j&&cum[m.begin_shape_index]>best.s+5),m=man[n<0?man.length-1:n],to=cum[m.begin_shape_index]-best.s;
+status(icons[m.type]||'straight',fmt(to),m.street_names?.[0]||m.instruction);
+announce(n<0?man.length-1:n,m,to,best.s);
+const sec=route.time*left/total,arr=new Date(Date.now()+sec*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+$('#eta').replaceChildren(Object.assign(document.createElement('b'),{textContent:`${Math.max(1,Math.round(sec/60))} min · ${fmt(left)}`}),` · an ${arr}`,document.createElement('br'),dest.name+(vias.length?` · ${vias.length===1?'1 Stopp':vias.length+' Stopps'}`:''));
+view(look??bearing(pts[best.i],pts[best.i+1]))}
+
+function stopDemo(){clearInterval(demo);demo=look=null;showSpeed(0);$('#demo').textContent='Demo-Fahrt'}
+function move(p){pos=p;me.setLngLat(p);if(route)progress();else view()}
+function end(arrived){request++;stopDemo();route=dest=null;vias=[];drawVias();showLimit();card.hidden=true;pin.remove();drawRoute();if(!arrived)status('explore','Kein Ziel');view()}
+$('#stop').onclick=()=>end(false);
+// Demo-Fahrt: Tempo aus der Route, langsamer in Kurven und beim Abbiegen, ab und zu eine rote Ampel
+const STEP=5,TURN={9:11,16:11,10:5,15:5,11:4,14:4,12:2.5,13:2.5,18:17,19:17,20:17,21:17,26:6,27:7};
+function drivePlan(r){const {pts,cum,man}=r;const total=cum[cum.length-1],n=Math.ceil(total/STEP)+1;let i=1;
+const at=d=>{d=Math.max(0,Math.min(total,d));while(i>1&&cum[i-1]>d)i--;while(i<cum.length-1&&cum[i]<d)i++;const t=(d-cum[i-1])/(cum[i]-cum[i-1]||1);return [0,1].map(c=>pts[i-1][c]+(pts[i][c]-pts[i-1][c])*t)};
+const max=Array(n).fill(14),stops=[];
+for(const m of man){const a=cum[m.begin_shape_index],b=cum[m.end_shape_index],v=m.time>0?Math.max(6,Math.min(36,m.length*1000/m.time*1.05)):8;
+for(let j=Math.floor(a/STEP);j<=Math.min(n-1,Math.ceil(b/STEP));j++)max[j]=v}
+// bekannte Limits gehen vor, ohne Limit auf der Autobahn 130
+for(const l of r.limits||[])for(let j=Math.ceil(l.from/STEP);j<Math.min(n,l.to/STEP);j++)max[j]=(l.v===Infinity?130:l.v)/3.6;
+for(let j=3;j<n-3;j++){let d=Math.abs(bearing(at(j*STEP),at((j+3)*STEP))-bearing(at((j-3)*STEP),at(j*STEP)))%360;if(d>180)d=360-d;
+if(d>8)max[j]=Math.min(max[j],Math.max(4,Math.sqrt(2.5*15/(d*rad))))}
+for(const m of man){const a=cum[m.begin_shape_index],j=Math.round(a/STEP);if(!a||!TURN[m.type])continue;
+for(let k=Math.max(0,j-2);k<=Math.min(n-1,j+2);k++)max[k]=Math.min(max[k],TURN[m.type]);
+if([10,15].includes(m.type)&&a>60&&max[Math.max(0,j-10)]<17&&Math.random()<.35){stops.push({s:a-8,wait:2+Math.random()*4});max[Math.max(0,j-2)]=0}}
+for(const v of r.vias){if(v.s<=r.floor)continue;stops.push({s:v.s,wait:4});max[Math.min(n-1,Math.round(v.s/STEP))]=0}
+stops.sort((a,b)=>a.s-b.s);
+max[n-1]=2;for(let j=n-2;j>=0;j--)max[j]=Math.min(max[j],Math.sqrt(max[j+1]**2+2*1.7*STEP));
+return {at,max,stops,total}}
+let preparing=false;
+$('#demo').onclick=async()=>{if(demo)return stopDemo();if(!route||preparing)return;const r=route;preparing=true;$('#demo').textContent='Lädt Limits …';
+await Promise.race([r.ready,new Promise(ok=>setTimeout(ok,5000))]);preparing=false;if(route!==r){$('#demo').textContent='Demo-Fahrt';return}
+const {at,max,stops,total}=drivePlan(r);
+let s=0,v=0,wait=0,time=0,last=performance.now(),next=0;follow=true;$('#demo').textContent='Demo stoppen';
+demo=setInterval(()=>{const now=performance.now(),dt=Math.min(.3,(now-last)/1000);last=now;time+=dt;
+if(wait>0)wait-=dt;else{const stop=stops[next],goal=max[Math.min(max.length-1,Math.round(s/STEP)+1)]*(.98+.02*Math.sin(time/2.3));
+v=v<goal?Math.min(goal,v+Math.max(.6,2.4-v/18)*dt):Math.max(goal,v-3*dt);
+if(stop&&stop.s-s<2){v=0;wait=stop.wait;next++}else{v=Math.max(v,1);s=Math.min(total,s+v*dt)}}
+const p=at(s),ahead=at(s+30);look=s<total-30?bearing(p,ahead):look;showSpeed(v);move(p)},100)};
+
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{const first=!gps;gps=true;if(demo)return;gpsSpeed(p);if(first)follow=true;move([p.coords.longitude,p.coords.latitude])},()=>{if(!gps)say('Kein GPS. Startpunkt ist Berlin.')},{enableHighAccuracy:true});
+
+// Zielsuche mit Bildschirmtastatur
+const q=$('#q'),results=$('#results');
+$('#nkbd').innerHTML=['1234567890','QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNMß-⌫'].map(r=>'<div>'+[...r].map(k=>k==='⌫'?`<button data-nk="del" aria-label="Löschen">${ic('backspace')}</button>`:`<button data-nk="${k}">${k}</button>`).join('')+'</div>').join('')+'<div><button class="wide" data-nk=" ">Leerzeichen</button><button data-nk="go" aria-pressed="true" style="flex:2">Suchen</button></div>';
+const openSearch=()=>{q.value='';results.replaceChildren();search.hidden=false};
+async function find(){const text=q.value.trim();if(!text)return;results.textContent='Suche …';
+try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&lang=de&limit=6&lat=${pos[1]}&lon=${pos[0]}`);if(!r.ok)throw 0;const {features}=await r.json();
+results.replaceChildren(...features.map(f=>{const p=f.properties,street=[p.street,p.housenumber].filter(Boolean).join(' '),name=p.name||street||p.city,b=document.createElement('button');
+b.append(name,Object.assign(document.createElement('small'),{textContent:[p.name&&street,p.city].filter(Boolean).join(', ')}));
+b.onclick=()=>{search.hidden=true;showPlace(fromPhoton(f),true)};return b}));
+if(!features.length)results.textContent='Nichts gefunden.'}catch(e){results.textContent='Suche nicht erreichbar.'}}
+$('#nkbd').onclick=e=>{const k=e.target.closest('button')?.dataset.nk;if(k===undefined)return;if(k==='go')return find();if(k==='del')q.value=q.value.slice(0,-1);else q.value+=!q.value||/[ -]$/.test(q.value)?k:k.toLowerCase()};
+q.onkeydown=e=>{if(e.key==='Enter')find()};
+$('#find').onclick=openSearch;$('#qclose').onclick=()=>search.hidden=true;
+// Detailansicht für Suchtreffer und angetippte Orte
+const place=make('div','place',`<div id="pbody"></div><div id="pbar"><button id="pgo">Route starten</button><button id="pmore" aria-label="Weitere Optionen" aria-expanded="false">${ic('more_vert')}</button><div id="pmenu" class="card" hidden><button id="sethome">Als Zuhause speichern</button><button id="newdest">Neues Ziel</button></div></div>`,'card');
+const menu=open=>{$('#pmenu').hidden=!open;$('#pmore').setAttribute('aria-expanded',open)};
+$('#pmore').onclick=()=>menu($('#pmenu').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('#pmore,#pmenu'))menu(false)},true);
+const mark=new maplibregl.Marker({element:el('dest')});
+let current=null,fromSearch=false,wasFollowing=true,lookup=0;
+const kinds={restaurant:'Restaurant',fast_food:'Imbiss',cafe:'Café',bar:'Bar',bakery:'Bäckerei',supermarket:'Supermarkt',convenience:'Kiosk',fuel:'Tankstelle',parking:'Parkplatz',charging_station:'Ladestation',pharmacy:'Apotheke',doctors:'Arztpraxis',hospital:'Krankenhaus',bank:'Bank',atm:'Geldautomat',post_office:'Post',school:'Schule',recycling:'Wertstoffhof',station:'Bahnhof',bus_stop:'Haltestelle',hotel:'Hotel',hairdresser:'Friseur',park:'Park',playground:'Spielplatz',cinema:'Kino',car_repair:'Werkstatt'};
+function fromPhoton(f){const p=f.properties,street=[p.street,p.housenumber].filter(Boolean).join(' ');
+return{name:p.name||street||p.city||'Ort',at:f.geometry.coordinates,kind:kinds[p.osm_value]||'',address:[p.name?street:'',[p.postcode,p.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),osm:p.osm_type&&p.osm_id?p.osm_type+p.osm_id:null}}
+const hours=t=>t.replace(/\bTu\b/g,'Di').replace(/\bWe\b/g,'Mi').replace(/\bTh\b/g,'Do').replace(/\bSu\b/g,'So').replace(/\bPH\b/g,'Feiertag').replace(/\b(off|closed)\b/g,'geschlossen').replace(/;\s*/g,'\n');
+const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;$('#pbody').append(e);return e};
+function render(d){$('#pbody').replaceChildren();add('b',d.name);
+const far=metres(pos,d.at);add('p',[d.kind,fmt(far)+' Luftlinie'].filter(Boolean).join(' · '));
+if(d.address)add('p',d.address);
+const x=d.extra||{},tel=x.phone||x['contact:phone'],web=x.website||x['contact:website'];
+if(x.opening_hours)add('p',hours(x.opening_hours)).className='hours';
+if(tel)add('a',tel).href='tel:'+tel.split(';')[0].replace(/[^+0-9]/g,'');
+if(web&&/^https?:\/\//i.test(web))Object.assign(add('a',web.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,'')),{href:web,target:'_blank',rel:'noopener'});
+const isHome=home&&metres(home.at,d.at)<30,b=$('#sethome');
+b.textContent=isHome?'Ist dein Zuhause ✓':'Als Zuhause speichern';b.disabled=!!isHome;
+const onRoute=!!dest&&[dest,...vias].some(v=>metres(v.at,d.at)<30);
+$('#pgo').textContent=!dest?'Route starten':onRoute?'Schon auf der Route':'Als Zwischenstopp';$('#pgo').disabled=onRoute;$('#newdest').hidden=!dest;
+b.onclick=()=>{home={name:d.name,at:d.at,address:d.address||d.name};store_('oh-home',home);say('Zuhause gespeichert.');render(d);setTimeout(()=>menu(false),900)};
+gallery(d)}
+// Fotos von Wikimedia Commons: erst die des Ortes (OSM/Wikidata), sonst Aufnahmen aus der Nähe
+const viewer=make('div','photo',`<img alt=""><p></p><div class="row"><button id="prev" aria-label="Vorheriges Foto">${ic('skip_previous')}</button><button id="next" aria-label="Nächstes Foto">${ic('skip_next')}</button><button id="pclose" aria-label="Fotos schließen">${ic('close')}</button></div>`);
+let shown=0;
+const plain=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent.trim();
+const api=async(host,q)=>{const r=await fetch(`https://${host}/w/api.php?format=json&origin=*&${new URLSearchParams(q)}`);if(!r.ok)throw 0;return r.json()};
+async function commons(q){const j=await api('commons.wikimedia.org',{action:'query',prop:'imageinfo',iiprop:'url|mime|extmetadata',iiurlwidth:720,...q});
+return Object.values(j.query?.pages||{}).map(p=>p.imageinfo?.[0]).filter(i=>i&&/^image\/(jpeg|png|webp)$/.test(i.mime)).map(i=>({src:i.thumburl||i.url,by:[plain(i.extmetadata?.Artist?.value),i.extmetadata?.LicenseShortName?.value,'Wikimedia Commons'].filter(Boolean).join(' · ')}))}
+async function photos(d){const run=d.run=(d.run||0)+1,x=d.extra||{};let list=[],near=false;
+const tryGet=async f=>{if(!list.length)try{list=await f()}catch(e){}};
+const tag=x.wikimedia_commons||'';
+if(/^File:/i.test(tag))await tryGet(()=>commons({titles:tag}));
+if(/^Category:/i.test(tag))await tryGet(()=>commons({generator:'categorymembers',gcmtitle:tag,gcmtype:'file',gcmlimit:8}));
+if(x.wikidata)await tryGet(async()=>{const file=(await api('www.wikidata.org',{action:'wbgetclaims',entity:x.wikidata,property:'P18'})).claims?.P18?.[0]?.mainsnak?.datavalue?.value;return file?commons({titles:'File:'+file}):[]});
+if(!list.length){near=true;await tryGet(()=>commons({generator:'geosearch',ggsnamespace:6,ggscoord:d.at[1]+'|'+d.at[0],ggsradius:100,ggslimit:8}))}
+if(current!==d||d.run!==run)return;d.photos=list;d.near=near;render(d)}
+function gallery(d){if(!d.photos?.length)return;add('p',d.near?'Fotos aus der Umgebung':'Fotos').className='ptitle';
+const strip=add('div','');strip.className='strip';
+strip.append(...d.photos.map((f,i)=>{const b=document.createElement('button'),img=document.createElement('img');img.src=f.src;img.alt='Foto '+(i+1);img.loading='lazy';b.append(img);b.onclick=()=>openPhoto(i);return b}))}
+function openPhoto(i){const l=current.photos;shown=(i+l.length)%l.length;viewer.hidden=false;viewer.querySelector('img').src=l[shown].src;viewer.querySelector('p').textContent=`${shown+1}/${l.length} · ${l[shown].by}`}
+$('#prev').onclick=()=>openPhoto(shown-1);$('#next').onclick=()=>openPhoto(shown+1);$('#pclose').onclick=()=>viewer.hidden=true;
+async function extras(d){if(d.osm)await tags(d);if(current===d)await photos(d)}
+async function tags(d){
+try{const r=await fetch(`https://nominatim.openstreetmap.org/lookup?format=json&extratags=1&accept-language=de&osm_ids=${d.osm}`);if(!r.ok)return;
+const [hit]=await r.json();if(current===d&&hit?.extratags){d.extra=hit.extratags;render(d)}}catch(e){}}
+function showPlace(d,viaSearch){if(place.hidden)wasFollowing=follow;current=d;fromSearch=viaSearch;follow=false;place.hidden=false;menu(false);render(d);
+mark.setLngLat(d.at).addTo(map);map.easeTo({center:d.at,zoom:Math.max(map.getZoom(),16),padding:{...pad(),left:$("#panel").hidden?360:0},pitch:0,bearing:0,duration:500});extras(d)}
+function closePlace(){viewer.hidden=true;lookup++;current=null;place.hidden=true;mark.remove();follow=wasFollowing;view()}
+const goTo=d=>{closePlace();stopDemo();follow=true;vias=[];drawVias();dest={name:d.name,at:d.at};calc()};
+$('#pgo').onclick=()=>dest?addVia(current):goTo(current);
+$('#newdest').onclick=()=>goTo(current);
+// Neuer Stopp kommt dorthin in die Reihenfolge, wo er den kleinsten Umweg macht (Luftlinie)
+async function addVia(d){const via={name:d.name,at:d.at},seq=[pos,...vias.map(v=>v.at),dest.at];let at=0,min=Infinity;
+for(let i=0;i<seq.length-1;i++){const extra=metres(seq[i],d.at)+metres(d.at,seq[i+1])-metres(seq[i],seq[i+1]);if(extra<min){min=extra;at=i}}
+const resume=!!demo;closePlace();stopDemo();follow=true;vias.splice(at,0,via);
+const ok=await calc(false,via.name);if(ok===false){vias=vias.filter(v=>v!==via);drawVias()}else if(ok&&resume)$('#demo').click()}
+async function removeVia(via){const resume=!!demo;stopDemo();vias=vias.filter(v=>v!==via);follow=true;const ok=await calc(false);if(ok&&resume)$('#demo').click()}
+// Stoppliste an der Routenkarte
+card.querySelector('.row').insertAdjacentHTML('beforeend',`<button id="vbtn" aria-label="Zwischenstopps" aria-expanded="false">${ic('add_location')}</button>`);
+card.insertAdjacentHTML('beforeend','<div id="vmenu" class="card" hidden></div>');
+const vmenu=$('#vmenu'),vshow=v=>{vmenu.hidden=!v;$('#vbtn').setAttribute('aria-expanded',v)};
+function drawVias(){viaPins.forEach(m=>m.remove());viaPins=vias.map(v=>new maplibregl.Marker({element:el('via')}).setLngLat(v.at).addTo(map));
+if(!$('#vmenu'))return;$('#vmenu').replaceChildren(...vias.map((v,i)=>{const row=document.createElement('div'),name=document.createElement('span'),x=document.createElement('button');
+name.textContent=`${i+1}. ${v.name}`;x.innerHTML=ic('close');x.setAttribute('aria-label',v.name+' entfernen');x.onclick=()=>removeVia(v);row.append(name,x);return row}),
+Object.assign(document.createElement('button'),{id:'vadd',textContent:'Stopp suchen',onclick:()=>{vshow(false);if(current)closePlace();openSearch()}}))}
+$('#vbtn').onclick=()=>{drawVias();vshow(vmenu.hidden)};
+document.addEventListener('click',e=>{if(!e.target.closest('#vbtn,#vmenu'))vshow(false)},true);
+map.on('click',async e=>{const {x,y}=e.point;
+const hits=map.queryRenderedFeatures([[x-14,y-14],[x+14,y+14]]).filter(f=>/^(poi|place|building|aerodrome_label|transportation_name|water_name|mountain_peak)$/.test(f.sourceLayer));
+const hit=hits.find(f=>f.properties.name&&f.sourceLayer==='poi')||hits.find(f=>f.properties.name)||hits.find(f=>f.sourceLayer==='building');
+if(!hit)return;
+const id=++lookup,name=hit.properties.name,at=hit.geometry.type==='Point'?hit.geometry.coordinates.slice():e.lngLat.toArray();
+const basic={name:name||'Gebäude',at,kind:kinds[hit.properties.subclass]||kinds[hit.properties.class]||'',address:'',osm:null};
+showPlace(basic,false);
+try{const r=await fetch(name?`https://photon.komoot.io/api/?q=${encodeURIComponent(name)}&lang=de&limit=1&lat=${at[1]}&lon=${at[0]}`:`https://photon.komoot.io/reverse?lang=de&lat=${at[1]}&lon=${at[0]}`);if(!r.ok)return;
+const {features:[f]}=await r.json();if(id!==lookup||current!==basic||!f||metres(at,f.geometry.coordinates)>300)return;
+const full=fromPhoton(f);Object.assign(basic,{name:name||full.name,address:full.address,osm:full.osm,kind:basic.kind||full.kind});render(basic);extras(basic)}catch(err){}});
+
+$('#dback').onclick=()=>{if(!viewer.hidden){viewer.hidden=true;return}if(!search.hidden){search.hidden=true;return}
+if(current){const again=fromSearch;closePlace();if(again)search.hidden=false}};
+$('#find').addEventListener('click',()=>{if(current)closePlace()});
+// Heimadresse, nur auf diesem Gerät gespeichert
+const store_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){say('Speichern geht in diesem Browser nicht.')}};
+let home=null;try{const h=JSON.parse(localStorage.getItem('oh-home'));if(h&&Array.isArray(h.at))home=h}catch(e){}
+const askHome=()=>{openSearch();results.textContent='Adresse suchen, antippen und „Als Zuhause speichern“ wählen.'};
+btns.insertAdjacentHTML('beforeend',`<button id="gohome" aria-label="Nach Hause">${ic('cottage')}</button>`);
+$('#gohome').onclick=()=>{if(current)closePlace();if(!home)return askHome();goTo({name:'Zuhause',at:home.at})};
+panels.Einstellungen.splice(1,0,'Heimadresse','Daten löschen');
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('button'),t=b?.textContent;
+if(t==='Heimadresse'){$('[data-p=Einstellungen]').click();home?showPlace({name:'Zuhause',at:home.at,kind:'',address:home.address,osm:null},false):askHome()}
+else if(t==='Daten löschen')b.textContent='Wirklich alles löschen?';
+else if(t==='Wirklich alles löschen?'){window.ohWiping=true;try{for(const k of ['oh-home','oh-data','oh-car','oh-setup','oh-radio'])localStorage.removeItem(k)}catch(e){}location.reload()}});
+const oldOpenApp=openApp;
+openApp=t=>{if(t!=='Navi')return oldOpenApp(t);$('[data-p=Apps]').click();openSearch()};
+}
+}
+</script>
+<script>
+// Klingelton per Web Audio, ohne Audiodatei
+{
+let ctx,out,loop;
+const on=q=>$(`[data-q=${q}]`).getAttribute('aria-pressed')==='true';
+const stop=()=>{clearInterval(loop);loop=null;out?.disconnect();out=null;navigator.vibrate?.(0)};
+function burst(){
+if(!out)return;
+out.gain.value=on('mute')||on('dnd')?0:vol/20*.6;
+const t=ctx.currentTime;
+[784,988,1175,988,784,988,1175].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),a=t+i*.14+(i>3?.2:0);
+o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.02);g.gain.exponentialRampToValueAtTime(.001,a+.13);
+o.connect(g).connect(out);o.start(a);o.stop(a+.14)})}
+$('#ring').addEventListener('click',()=>{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+stop();ctx??=new A;ctx.resume();out=ctx.createGain();out.connect(ctx.destination);burst();loop=setInterval(burst,2400)});
+for(const id of ['#yes','#no'])$(id).addEventListener('click',stop);
+}
+</script>
+<script>
+// Bedienklänge: Klick und Ein-/Ausdrehen der Karten
+{
+let ctx,noise;
+const level=()=>$('[data-q=mute]').getAttribute('aria-pressed')==='true'?0:vol/20;
+function audio(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx??=new A;if(ctx.state!=='running')ctx.resume();return ctx}
+function env(peak,len){const g=ctx.createGain(),t=ctx.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),t+len*.2);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(ctx.destination);return g}
+function buffer(){if(!noise){noise=ctx.createBuffer(1,ctx.sampleRate*.4,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noise}
+// trockenes Ticken: 12 ms gefiltertes Rauschen, ohne Tonhöhe
+function click(){if(!level()||!audio())return;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime;
+src.buffer=buffer();f.type='bandpass';f.frequency.value=2500;f.Q.value=.8;g.gain.setValueAtTime(level()*.22,t);g.gain.exponentialRampToValueAtTime(.0001,t+.012);
+src.connect(f).connect(g).connect(ctx.destination);src.start(t);src.stop(t+.015)}
+// leises, dumpfes Gleiten
+function swish(opening){if(!level()||!ctx)return;
+const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),t=ctx.currentTime;src.buffer=buffer();f.type='lowpass';f.Q.value=.5;
+f.frequency.setValueAtTime(opening?300:800,t);f.frequency.exponentialRampToValueAtTime(opening?800:300,t+.2);
+src.connect(f).connect(env(level()*.07,.22));src.start(t);src.stop(t+.25)}
+document.addEventListener('click',e=>{if(e.target.closest('button:not([data-vol]),[role=button]'))click()},true);
+// Lautstärke: weicher Ton, dessen Höhe der Stufe folgt; am Anschlag zweimal
+let previous=vol;
+function beep(freq,delay){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;o.type='sine';o.frequency.value=freq;
+g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,level()*.3),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.09);
+o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.1)}
+for(const b of all('[data-vol]'))b.addEventListener('click',()=>{const stuck=vol===previous;previous=vol;if(!level()||!audio())return;
+const f=330*2**(vol/20);beep(f,0);if(stuck)beep(f,.13)});
+document.addEventListener('pointerup',e=>{if(e.target.closest('#status,#grip'))audio()},true);
+let last=0;
+const watch=new MutationObserver(list=>{for(const m of list){const shut=m.target.hasAttribute('hidden');
+if((m.oldValue!==null)!==shut&&performance.now()-last>80){last=performance.now();swish(!shut)}}});
+for(const id of ['#panel','#toast','#call','#shade','#full','#search','#navcard','#place']){const e=$(id);if(e)watch.observe(e,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true})}
+}
+</script>
+<style>#panel #back{display:none!important}#dock.proj #dback{display:none}</style>
+<script>
+// Zurück-Knopf in der Leiste: immer eine Ebene nach oben
+const placeBack=$('#dback').onclick;
+$('#dback').onclick=()=>{const find=$('#search'),list=$('#plist');
+if(placeBack&&((find&&!find.hidden)||($('#place')&&!$('#place').hidden)))return placeBack();
+if(find&&!find.hidden)find.hidden=true;
+else if(!$('#shade').hidden)shade(false);
+else if(!open)return;
+else if(list.classList.contains('pad'))phone();
+else if(list.querySelector('[data-store]'))store();
+else if(!$('#back').hidden)$('#back').click();
+else $(`[data-p="${open}"]`).click()};
+</script>
+<script>
+// Uhrzeit vom Gerät
+{const tick=()=>$('#clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+tick();setInterval(tick,1000);document.addEventListener('visibilitychange',tick)}
+</script>
+<style>
+#place{left:0;top:56px;bottom:79px;width:360px;z-index:2;padding:10px 16px;display:flex;flex-direction:column;gap:8px;border-width:1px 1px 0 0!important}
+#pbody{flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:2px;font-size:17px;line-height:1.25}
+#pbody b{font-size:22px}
+#pbody p{margin:0}
+#pbody .hours{white-space:pre-line}
+#pbody a{color:#0f766e;font-weight:600;padding:4px 0;overflow-wrap:anywhere}
+#screen.dark #pbody a{color:#9fe3d5}
+#pbar{flex:none;position:relative;display:flex;gap:8px}
+#pgo{flex:1;height:56px;background:#0f766e;color:#fff}
+#pmore{flex:none;width:56px;height:56px;padding:0}
+#pmenu{position:absolute;right:0;bottom:64px;z-index:3;padding:6px;box-shadow:0 4px 18px #0006}
+#pmenu[hidden]{display:none}
+#pmenu button{height:56px;padding:0 18px;white-space:nowrap}
+</style>
+<style>
+#pbody>*{flex:none}
+#pbody .ptitle{font-weight:600;margin-top:8px}
+#pbody .strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+#pbody .strip button{flex:none;width:200px;height:132px;padding:0;overflow:hidden;scroll-snap-align:start}
+#pbody .strip img{width:100%;height:100%;object-fit:cover;display:block}
+#photo{position:absolute;inset:56px 0 80px;z-index:5;background:#000;color:#fff;display:flex;flex-direction:column;gap:8px;padding:10px;box-sizing:border-box}
+#photo img{flex:1;min-height:0;width:100%;object-fit:contain}
+#photo p{margin:0;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#photo .row{justify-content:center}
+</style>
+<script>
+// Benutzerdaten: Einstellungen merken und beim Start wiederherstellen
+{const tile=q=>$(`[data-q=${q}]`),carTitle=()=>$('.cols section+section h3').lastChild;
+try{const d=JSON.parse(localStorage.getItem('oh-data'));if(d){
+for(const [q,on] of Object.entries(d.tiles||{}))if(tile(q)&&(tile(q).getAttribute('aria-pressed')==='true')!==on)tile(q).click();
+$('#bright').value=d.bright;$('#bright').dispatchEvent(new Event('input'));
+vol=d.vol;$('#vol').textContent=vol;
+installed=d.installed;if(Array.isArray(d.apps))panels.Apps.splice(0,panels.Apps.length,...d.apps);
+if(d.car)carTitle().textContent=d.car}}catch(e){}
+const save=()=>{if(window.ohWiping)return;try{localStorage.setItem('oh-data',JSON.stringify({h,vol,installed,apps:panels.Apps,bright:$('#bright').value,car:carTitle().textContent,
+tiles:Object.fromEntries([...all('[data-q]')].map(b=>[b.dataset.q,b.dataset.q==='dark'?$('#screen').classList.contains('dark'):b.getAttribute('aria-pressed')==='true']))}))}catch(e){}};
+for(const t of ['click','input'])document.addEventListener(t,()=>setTimeout(save,50),true);
+addEventListener('pagehide',save)}
+</script>
+<style>
+#rb{display:flex;flex-direction:column;gap:8px;min-width:0}
+#panel #rb button{height:44px;min-width:0;padding:0 10px;text-align:center}
+#rbq{width:100%;height:44px;box-sizing:border-box;border-radius:10px;border:2px solid #c4ddd7;padding:0 12px;font:18px Barlow,sans-serif;background:#fff;color:#14191f}
+#rbchips{display:flex;gap:6px;overflow-x:auto;flex:none}
+#rbchips button{flex:none}
+#panel #rb #rbchips [aria-pressed=true]{background:#0f766e;color:#fff}
+#rblist{display:grid;gap:6px;font-size:17px}
+#rblist .st{display:flex;gap:4px;min-width:0}
+#panel #rb .st button{height:52px}
+#panel #rb .st button:first-child{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
+#rblist small{display:block;font-weight:400;font-size:14px}
+#panel #rb #rblist [aria-current=true]{background:#e8590c;color:#fff}
+#panel #rb .st .fav{flex:none;width:48px;padding:0}
+#rblist .fav .ms{opacity:.25}
+#panel #rb .fav[aria-pressed=true]{background:#fde6d6}
+#screen.dark #panel #rb .fav[aria-pressed=true]{background:#46291a}
+#rblist .fav[aria-pressed=true] .ms{opacity:1;color:#e8590c}
+#rbkbd div{display:flex;gap:3px;margin-top:4px}
+#panel #rb #rbkbd button{flex:1;height:38px;padding:0;border-radius:6px;font-size:16px}
+#rbkbd .ms{font-size:22px}
+#rb.typing #rbchips,#rb.typing #rblist{display:none}
+#panel:has(#rb.typing){padding-bottom:8px}
+#plist:has(#rb.typing){height:100%}
+#rb.typing #rbkbd{margin-top:auto}
+#screen.dark #rbq{background:#0d1719;color:#e4f1ef;border-color:#2c4a45}
+#song{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+</style>
+<script>
+// RadioBrowser: Sender von radio-browser.info, Favoriten bleiben auf dem Gerät
+{const ic=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
+appIcons.RadioBrowser='public';
+const rb=document.createElement('div');rb.id='rb';
+rb.innerHTML=`<input id="rbq" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Sender suchen" placeholder="Sender suchen"><div id="rbchips"></div><div id="rblist" aria-live="polite"></div><div id="rbkbd" hidden></div>`;
+const [q,,list,kbd]=rb.children,audio=new Audio;
+let data={favs:[],last:null};try{data={...data,...JSON.parse(localStorage.getItem('oh-radio'))}}catch(e){}
+const keep=()=>{if(window.ohWiping)return;try{localStorage.setItem('oh-radio',JSON.stringify(data))}catch(e){}};
+let shown=[],queue=[],now=data.last,active=!!data.last,on=false,req=0,tab='Top';
+const chips={Top:{countrycode:'DE'},Favoriten:null,Pop:{tag:'pop'},Rock:{tag:'rock'},Electro:{tag:'electronic'},'Hip Hop':{tag:'hiphop'},News:{tag:'news'}};
+rb.children[1].innerHTML=Object.keys(chips).map(c=>`<button data-chip="${c}">${c}</button>`).join('');
+const hls=!!audio.canPlayType('application/vnd.apple.mpegurl');
+async function api(path){for(const host of ['all','de1','fi1']){try{const r=await fetch(`https://${host}.api.radio-browser.info/json/${path}`,{signal:AbortSignal.timeout(6000)});if(r.ok)return r.json()}catch(e){}}throw 0}
+function draw(empty){list.replaceChildren(...shown.map(st=>{const box=document.createElement('div'),b=document.createElement('button'),f=document.createElement('button'),fav=data.favs.some(x=>x.id===st.id);
+box.className='st';b.append(st.name,Object.assign(document.createElement('small'),{textContent:st.info}));b.setAttribute('aria-current',now?.id===st.id);b.onclick=()=>{queue=shown;tune(st)};
+f.className='fav';f.innerHTML=ic('star');f.setAttribute('aria-label','Favorit');f.setAttribute('aria-pressed',fav);
+f.onclick=()=>{data.favs=fav?data.favs.filter(x=>x.id!==st.id):[...data.favs,st];keep();if(tab==='Favoriten')shown=data.favs;draw('Noch keine Favoriten. Stern antippen.')};
+box.append(b,f);return box}));if(!shown.length)list.textContent=empty||'Nichts gefunden.'}
+async function load(params){const run=++req;list.textContent='Suche …';
+try{const found=await api('stations/search?'+new URLSearchParams({limit:40,hidebroken:true,order:'clickcount',reverse:true,...params}));if(run!==req)return;
+shown=found.filter(x=>x.url_resolved&&(hls||!+x.hls)&&(location.protocol!=='https:'||x.url_resolved.startsWith('https:'))).map(x=>({id:x.stationuuid,name:x.name.trim(),url:x.url_resolved,info:[x.countrycode,x.codec,x.bitrate?x.bitrate+' kbit/s':''].filter(Boolean).join(' · ')}));draw()}
+catch(e){if(run===req)list.textContent='Senderliste nicht erreichbar. Internet prüfen.'}}
+function typing(v){kbd.hidden=!v;rb.classList.toggle('typing',v);if(rb.isConnected)$('#ptitle').hidden=v}
+function choose(name){tab=name;typing(false);q.value='';all('[data-chip]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.chip===name));
+if(name==='Favoriten'){req++;shown=data.favs;draw('Noch keine Favoriten. Stern antippen.')}else load(chips[name])}
+rb.children[1].onclick=e=>{const b=e.target.closest('[data-chip]');if(b)choose(b.dataset.chip)};
+function search(){const name=q.value.trim();if(!name)return;typing(false);tab='';all('[data-chip]').forEach(b=>b.setAttribute('aria-pressed',false));load({name})}
+kbd.innerHTML=['1234567890','QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNM.-⌫'].map(r=>'<div>'+[...r].map(k=>k==='⌫'?`<button data-rk="del" aria-label="Löschen">${ic('backspace')}</button>`:`<button data-rk="${k}">${k}</button>`).join('')+'</div>').join('')+'<div><button data-rk=" " style="flex:4">Leerzeichen</button><button data-rk="go" aria-pressed="true" style="flex:2">Suchen</button></div>';
+kbd.onclick=e=>{const k=e.target.closest('button')?.dataset.rk;if(k===undefined)return;if(k==='go')return search();if(k==='del')q.value=q.value.slice(0,-1);else q.value+=!q.value||/[ -]$/.test(q.value)?k:k.toLowerCase()};
+q.onclick=()=>typing(true);q.onkeydown=e=>{if(e.key==='Enter')search()};
+
+// Wiedergabe über die Musikleiste
+const icon=()=>{$('#play .ms').textContent=on?'pause':'play_arrow';$('#play').setAttribute('aria-label',on?'Pause':'Wiedergabe')};
+const label=t=>$('#song').textContent=t;
+const failed=()=>{if(!on)return;on=false;icon();label('Sender nicht erreichbar')};
+function start(){on=true;icon();label(now.name);audio.src=now.url;level();audio.play().catch(e=>{if(e.name!=='AbortError')failed()})}
+function stop(){on=false;audio.pause();audio.removeAttribute('src');audio.load();icon()}
+function tune(st){now=data.last=st;active=true;keep();start();draw();api('url/'+st.id).catch(()=>{})}
+audio.onerror=()=>{if(audio.getAttribute('src'))failed()};
+const oldPlay=$('#play').onclick;
+$('#play').onclick=()=>{if(!active)return oldPlay();on?stop():start()};
+all('[data-skip]').forEach(b=>{const old=b.onclick;b.onclick=()=>{if(!active)return old();const l=queue.length?queue:data.favs;if(!l.length)return;const i=l.findIndex(x=>x.id===now.id);tune(l[(i+ +b.dataset.skip+l.length)%l.length]);}});
+if(active)label(now.name);
+
+// Lautstärke, Stumm, Navi-Ansagen und Anrufe
+function level(){audio.muted=$('[data-q=mute]').getAttribute('aria-pressed')==='true';audio.volume=Math.max(0,Math.min(1,vol/20*(window.speechSynthesis?.speaking?.3:1)))}
+setInterval(level,200);
+let resume=false;
+new MutationObserver(()=>{if(!$('#call').hidden){if(on){resume=true;stop()}}else if(resume){resume=false;start()}}).observe($('#call'),{attributes:true,attributeFilter:['hidden']});
+
+// App Store und App-Start
+const oldStore=store;
+store=()=>{oldStore();$('#plist').insertAdjacentHTML('afterbegin',`<button data-rbdetail>${ic('public')} RadioBrowser</button>`)};
+const detail=()=>{const l=$('#plist');l.className='list';l.innerHTML=`<p>${ic('public')} <b>RadioBrowser</b></p><p style="font-size:18px">Internetradio aus aller Welt, Daten von radio-browser.info.</p><button data-rbinstall aria-pressed="true">${panels.Apps.includes('RadioBrowser')?'Öffnen':'Installieren'}</button><button data-store>Zum Store</button>`};
+const oldOpen=openApp;
+openApp=t=>{if(t!=='RadioBrowser')return oldOpen(t);oldOpen(t);$('#plist').replaceChildren(rb);choose(data.favs.length?'Favoriten':'Top')};
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('rbdetail' in b.dataset)detail();
+if('rbinstall' in b.dataset){if(panels.Apps.includes('RadioBrowser'))return openApp('RadioBrowser');b.disabled=true;b.textContent='Wird installiert …';
+setTimeout(()=>{panels.Apps.push('RadioBrowser');b.disabled=false;b.textContent='Öffnen'},1500)}})}
+</script>
+</body>
+</html>
