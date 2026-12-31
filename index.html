@@ -727,6 +727,12 @@ addEventListener('pagehide',save)}
 #rb.typing #rbkbd{margin-top:auto}
 #screen.dark #rbq{background:#0d1719;color:#e4f1ef;border-color:#2c4a45}
 #song{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#song small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:1.2;opacity:.75}
+#music #song:has(small){font-size:18px;line-height:1.25;margin-bottom:4px}
+#cover{position:absolute;right:16px;bottom:13px;width:64px;height:64px;border-radius:10px;overflow:hidden;background:#fff;color:#0f766e;display:flex;align-items:center;justify-content:center}
+#cover[hidden]{display:none}
+#cover img{width:100%;height:100%;object-fit:contain}
+#cover .ms{font-size:36px}
 </style>
 <script>
 // RadioBrowser: Sender von radio-browser.info, Favoriten bleiben auf dem Gerät
@@ -749,7 +755,7 @@ f.onclick=()=>{data.favs=fav?data.favs.filter(x=>x.id!==st.id):[...data.favs,st]
 box.append(b,f);return box}));if(!shown.length)list.textContent=empty||'Nichts gefunden.'}
 async function load(params){const run=++req;list.textContent='Suche …';
 try{const found=await api('stations/search?'+new URLSearchParams({limit:40,hidebroken:true,order:'clickcount',reverse:true,...params}));if(run!==req)return;
-shown=found.filter(x=>x.url_resolved&&(hls||!+x.hls)&&(location.protocol!=='https:'||x.url_resolved.startsWith('https:'))).map(x=>({id:x.stationuuid,name:x.name.trim(),url:x.url_resolved,info:[x.countrycode,x.codec,x.bitrate?x.bitrate+' kbit/s':''].filter(Boolean).join(' · ')}));draw()}
+shown=found.filter(x=>x.url_resolved&&(hls||!+x.hls)&&(location.protocol!=='https:'||x.url_resolved.startsWith('https:'))).map(x=>({id:x.stationuuid,name:x.name.trim(),url:x.url_resolved,logo:x.favicon||'',info:[x.countrycode,x.codec,x.bitrate?x.bitrate+' kbit/s':''].filter(Boolean).join(' · ')}));draw()}
 catch(e){if(run===req)list.textContent='Senderliste nicht erreichbar. Internet prüfen.'}}
 function typing(v){kbd.hidden=!v;rb.classList.toggle('typing',v);if(rb.isConnected)$('#ptitle').hidden=v}
 function choose(name){tab=name;typing(false);q.value='';all('[data-chip]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.chip===name));
@@ -763,15 +769,38 @@ q.onclick=()=>typing(true);q.onkeydown=e=>{if(e.key==='Enter')search()};
 // Wiedergabe über die Musikleiste
 const icon=()=>{$('#play .ms').textContent=on?'pause':'play_arrow';$('#play').setAttribute('aria-label',on?'Pause':'Wiedergabe')};
 const label=t=>$('#song').textContent=t;
-const failed=()=>{if(!on)return;on=false;icon();label('Sender nicht erreichbar')};
-function start(){on=true;icon();label(now.name);audio.src=now.url;level();audio.play().catch(e=>{if(e.name!=='AbortError')failed()})}
-function stop(){on=false;audio.pause();audio.removeAttribute('src');audio.load();icon()}
+// Senderlogo neben den Tasten, darüber Titel (falls der Stream ihn verrät) und Sendername
+const cover=document.createElement('div');cover.id='cover';cover.hidden=true;$('#music').append(cover);
+function logo(){const st=now,src=st?.logo||'',fallback=()=>cover.innerHTML=ic('radio');cover.hidden=!active;
+if(!src||(location.protocol==='https:'&&!src.startsWith('https:')))fallback();else{const img=new Image;img.alt='Senderlogo';img.onerror=()=>{if(now===st)fallback()};img.src=src;cover.replaceChildren(img)}
+// ältere Favoriten haben noch kein Logo gespeichert
+if(st&&st.logo===undefined)api('stations/byuuid?uuids='+st.id).then(([x])=>{st.logo=x?.favicon||'';keep();if(now===st)logo()}).catch(()=>{})}
+function showTitle(title){const song=$('#song');if(!title)return label(now.name);song.replaceChildren(title,Object.assign(document.createElement('small'),{textContent:now.name}));song.title=title}
+const text=b=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('latin1').decode(b)}};
+// ICY-Metadaten stecken im Audiostrom selbst: kurz mitlesen, bis „StreamTitle“ auftaucht, dann abbrechen
+async function fromStream(url,signal){const stop=new AbortController;signal.addEventListener('abort',()=>stop.abort());const timer=setTimeout(()=>stop.abort(),8000);
+try{const r=await fetch(url,{headers:{'Icy-MetaData':'1'},cache:'no-store',signal:stop.signal}),reader=r.body.getReader();let buf='';
+for(let size=0;size<200000;){const {value,done}=await reader.read();if(done)break;size+=value.length;for(let i=0;i<value.length;i+=8192)buf+=String.fromCharCode(...value.subarray(i,i+8192));
+const m=buf.match(/StreamTitle='(.*?)';/);if(m)return text(Uint8Array.from(m[1],c=>c.charCodeAt(0)))}
+return null}finally{clearTimeout(timer);stop.abort()}}
+// Ersatzweg: Statusseite von Icecast-Servern
+async function fromStatus(url,signal){const r=await fetch(new URL('/status-json.xsl',url),{signal});if(!r.ok)return null;const src=[(await r.json()).icestats.source].flat(),path=new URL(url).pathname;
+const hit=src.find(x=>x?.listenurl&&new URL(x.listenurl).pathname===path);return hit?[hit.artist,hit.title].filter(Boolean).join(' - '):null}
+let meta=new AbortController,metaTimer;
+function stopMeta(){meta.abort();clearTimeout(metaTimer)}
+async function watchTitle(st){stopMeta();meta=new AbortController;const {signal}=meta;let way=null;
+const poll=async()=>{let title=null;for(const f of way?[way]:[fromStream,fromStatus]){try{title=await f(st.url,signal)}catch(e){}if(signal.aborted)return;if(title!==null){way=f;break}}
+if(!on||now!==st)return;if(way){title=(title||'').trim();showTitle(title.length>2?title:'');metaTimer=setTimeout(poll,20000)}};
+poll()}
+const failed=()=>{if(!on)return;stopMeta();on=false;icon();label('Sender nicht erreichbar')};
+function start(){on=true;icon();label(now.name);logo();watchTitle(now);audio.src=now.url;level();audio.play().catch(e=>{if(e.name!=='AbortError')failed()})}
+function stop(){stopMeta();on=false;audio.pause();audio.removeAttribute('src');audio.load();icon()}
 function tune(st){now=data.last=st;active=true;keep();start();draw();api('url/'+st.id).catch(()=>{})}
 audio.onerror=()=>{if(audio.getAttribute('src'))failed()};
 const oldPlay=$('#play').onclick;
 $('#play').onclick=()=>{if(!active)return oldPlay();on?stop():start()};
 all('[data-skip]').forEach(b=>{const old=b.onclick;b.onclick=()=>{if(!active)return old();const l=queue.length?queue:data.favs;if(!l.length)return;const i=l.findIndex(x=>x.id===now.id);tune(l[(i+ +b.dataset.skip+l.length)%l.length]);}});
-if(active)label(now.name);
+if(active){label(now.name);logo()}
 
 // Lautstärke, Stumm, Navi-Ansagen und Anrufe
 function level(){audio.muted=$('[data-q=mute]').getAttribute('aria-pressed')==='true';audio.volume=Math.max(0,Math.min(1,vol/20*(window.speechSynthesis?.speaking?.3:1)))}
