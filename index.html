@@ -289,12 +289,20 @@ if(!done)start()}
 #limit[hidden]{display:none}
 #screen:has(#navcard:not([hidden])) #limit{bottom:237px}
 #tacho.over{color:#d5222a}
+#lanes{position:absolute;left:80px;top:68px;max-width:268px;display:flex;gap:2px;padding:6px;border-radius:12px;background:#14191f;color:#fff;box-shadow:0 2px 10px #0005;pointer-events:none}
+#lanes[hidden]{display:none}
+#lanes div{display:flex;justify-content:center;align-items:center;min-width:34px;height:48px;padding:0 1px;border-radius:7px;flex:0 1 auto;overflow:hidden}
+#lanes div.best{background:#0f766e}
+#lanes div.ok{background:#2c4a45}
+#lanes .ms{font-size:28px;opacity:.3;margin:0 -3px}
+#lanes .ms.go{opacity:1}
 #navcard{left:0;bottom:79px;width:360px;height:134px;z-index:1;border-width:1px 1px 0 0!important}
 #navcard p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px}
 #navcard b{font-size:22px}
 #navcard{padding:10px 16px}
 #navcard .row button{flex:1;height:56px}
 #navcard .row #vbtn{flex:none;width:56px;padding:0}
+#navcard .row #demo{flex:1.35;white-space:nowrap;padding:0 6px}
 #vmenu{position:absolute;left:8px;bottom:142px;width:300px;max-height:300px;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 18px #0006}
 #vmenu[hidden]{display:none}
 #vmenu div{display:flex;align-items:center;gap:8px;font-size:18px}
@@ -334,6 +342,7 @@ const status=(icon,dist,street='')=>{$('#turnicon').textContent=icon;$('#dist').
 status('explore','Kein Ziel');
 const tacho=make('div','tacho','<b>0</b><span>km/h</span>','card');tacho.hidden=false;
 let lastFix=null,fixTimer;
+const lanes=make('div','lanes','');lanes.setAttribute('role','img');
 const sign=make('div','limit','');sign.setAttribute('aria-label','Tempolimit');
 const showSpeed=v=>{const k=Math.round(Math.max(0,v)*3.6);tacho.firstChild.textContent=k;const f=$('#plist strong');if(f&&$('#ptitle').textContent==='Fahrzeug')f.textContent=k};
 function gpsSpeed(p){const at=[p.coords.longitude,p.coords.latitude],t=p.timestamp;let v=p.coords.speed;
@@ -404,7 +413,7 @@ man.push({...m,begin_shape_index:m.begin_shape_index+off,end_shape_index:m.end_s
 if(i<legs.length-1)stops.push(pts.length-1)});
 return {pts,man,stops}}
 async function calc(reroute,added){const id=++request,target=dest;if(reroute)speak('Route wird neu berechnet.');else say('Route wird berechnet …');
-try{const body={locations:[pos,...vias.map(v=>v.at),target.at].map(([lon,lat])=>({lat,lon,type:'break'})),costing:'auto',directions_options:{language:'de-DE',units:'kilometers'}};
+try{const body={locations:[pos,...vias.map(v=>v.at),target.at].map(([lon,lat])=>({lat,lon,type:'break'})),costing:'auto',turn_lanes:true,directions_options:{language:'de-DE',units:'kilometers'}};
 const r=await fetch('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(body)));if(!r.ok)throw 0;
 const {trip}=await r.json();if(id!==request)return;
 const {pts,man,stops}=joinLegs(trip.legs),cum=[0];for(let k=1;k<pts.length;k++)cum[k]=cum[k-1]+metres(pts[k-1],pts[k]);
@@ -425,6 +434,15 @@ const limitAt=(r,m)=>r.limits?.find(l=>m>=l.from&&m<l.to)?.v;
 function showLimit(){const v=route?limitAt(route,route.s||0):undefined;sign.hidden=!v;if(v)sign.textContent=v===Infinity?'∞':v;
 tacho.classList.toggle('over',!!v&&+tacho.firstChild.textContent>v+3)}
 
+// Spurassistent: Valhalla liefert je Spur Bitmasken der Richtungen. active = beste Spur, valid = auch möglich.
+const ARROWS=[[256,'u_turn_left'],[4,'turn_sharp_left'],[8,'turn_left'],[16,'turn_slight_left'],[512,'merge'],[2,'straight'],[1024,'merge'],[32,'turn_slight_right'],[64,'turn_right'],[128,'turn_sharp_right']];
+function showLanes(m,to){const l=m&&to<=Math.max(400,(route?.speed||0)*25)?m.lanes:null;
+const useful=l?.length>1&&l.some(x=>x.active||x.valid);lanes.hidden=!useful;if(!useful)return;
+lanes.replaceChildren(...l.map(x=>{const good=x.active||x.valid||0,d=document.createElement('div');d.className=x.active?'best':x.valid?'ok':'';
+const found=ARROWS.filter(([bit])=>x.directions&bit);
+d.innerHTML=(found.length?found:[[2,'straight']]).map(([bit,icon])=>`<span class="ms${good&bit?' go':''}" aria-hidden="true">${icon}</span>`).join('');return d}));
+const n=l.filter(x=>x.active).length||l.filter(x=>x.valid).length;lanes.setAttribute('aria-label',`${l.length} Spuren, ${n} passend`)}
+
 function progress(){if(!route)return;const {pts,cum,man}=route,k=Math.cos(pos[1]*rad);let best={d:1e12,s:0,i:0};
 const upTo=route.vias[0]?.s??Infinity;
 for(let i=0;i<pts.length-1;i++){if(cum[i+1]<route.floor||cum[i]>upTo+30)continue;const a=pts[i],b=pts[i+1],x=(b[0]-a[0])*k,y=b[1]-a[1],t=Math.max(0,Math.min(1,(((pos[0]-a[0])*k*x)+((pos[1]-a[1])*y))/(x*x+y*y||1))),p=[a[0]+(b[0]-a[0])*t,a[1]+y*t],d=metres(pos,p);if(d<best.d)best={d,s:cum[i]+metres(a,p),i}}
@@ -437,14 +455,14 @@ offCount=best.d>60?offCount+1:0;
 if(!demo&&offCount>2&&Date.now()-lastReroute>15000){lastReroute=Date.now();calc(true)}
 const n=man.findIndex((m,j)=>j&&cum[m.begin_shape_index]>best.s+5),m=man[n<0?man.length-1:n],to=cum[m.begin_shape_index]-best.s;
 status(icons[m.type]||'straight',fmt(to),m.street_names?.[0]||m.instruction);
-announce(n<0?man.length-1:n,m,to,best.s);
+announce(n<0?man.length-1:n,m,to,best.s);showLanes(m,to);
 const sec=route.time*left/total,arr=new Date(Date.now()+sec*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 $('#eta').replaceChildren(Object.assign(document.createElement('b'),{textContent:`${Math.max(1,Math.round(sec/60))} min · ${fmt(left)}`}),` · an ${arr}`,document.createElement('br'),dest.name+(vias.length?` · ${vias.length===1?'1 Stopp':vias.length+' Stopps'}`:''));
 view(look??bearing(pts[best.i],pts[best.i+1]))}
 
 function stopDemo(){clearInterval(demo);demo=look=null;showSpeed(0);$('#demo').textContent='Demo-Fahrt'}
 function move(p){pos=p;me.setLngLat(p);if(route)progress();else view()}
-function end(arrived){request++;stopDemo();route=dest=null;vias=[];drawVias();showLimit();card.hidden=true;pin.remove();drawRoute();if(!arrived)status('explore','Kein Ziel');view()}
+function end(arrived){request++;stopDemo();route=dest=null;showLanes();vias=[];drawVias();showLimit();card.hidden=true;pin.remove();drawRoute();if(!arrived)status('explore','Kein Ziel');view()}
 $('#stop').onclick=()=>end(false);
 // Demo-Fahrt: Tempo aus der Route, langsamer in Kurven und beim Abbiegen, ab und zu eine rote Ampel
 const STEP=5,TURN={9:11,16:11,10:5,15:5,11:4,14:4,12:2.5,13:2.5,18:17,19:17,20:17,21:17,26:6,27:7};
