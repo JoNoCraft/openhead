@@ -841,5 +841,35 @@ $('#plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 if('rbinstall' in b.dataset){if(panels.Apps.includes('RadioBrowser'))return openApp('RadioBrowser');b.disabled=true;b.textContent='Wird installiert …';
 setTimeout(()=>{panels.Apps.push('RadioBrowser');b.disabled=false;b.textContent='Öffnen'},1500)}})}
 </script>
+<style>
+#offnote{position:absolute;left:0;right:0;top:56px;bottom:213px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;text-align:center;padding:0 24px;background:#eaf5f2;font-size:20px}
+#offnote b{font-size:30px}
+#offnote[hidden]{display:none}
+#screen.dark #offnote{background:#132422}
+#screen:has(#panel:not([hidden])) #offnote{right:360px}
+#screen.offline :is(#map,#mapbtns,#navcard,#search,#place,#limit,#lanes,#rb){display:none!important}
+#screen.offline #tacho{bottom:227px}
+</style>
+<script>
+// Ohne Netz: abgespeckte Oberfläche ohne Navi und Radio. Eine laufende Route bleibt stehen (Funkloch, Tunnel).
+{const note=document.createElement('div');note.id='offnote';note.hidden=true;
+note.innerHTML='<b>Kein Internet</b><span>Navi und Radio sind wieder da, sobald eine Verbindung besteht.</span>';
+$('#map').after(note);
+const apply=()=>{const off=!navigator.onLine&&$('#navcard').hidden;
+if(off===$('#screen').classList.contains('offline'))return;
+$('#screen').classList.toggle('offline',off);note.hidden=!off;
+if(!off&&!window.ohMapLoaded)location.reload()}; // Karte wurde offline nie geladen
+window.ohMapLoaded=navigator.onLine;
+addEventListener('online',apply);addEventListener('offline',apply);
+new MutationObserver(apply).observe($('#navcard'),{attributes:true,attributeFilter:['hidden']});
+const play=$('#play').onclick;
+$('#play').onclick=()=>{if(!navigator.onLine&&$('#cover')&&!$('#cover').hidden){$('#song').textContent='Radio braucht Internet';return}play()};
+apply();
+// Seite für den nächsten Start ohne Netz ablegen
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('load',()=>setTimeout(async()=>{const reg=await navigator.serviceWorker.ready;
+reg.active?.postMessage(performance.getEntriesByType('resource').map(e=>e.name))},3000))}}
+</script>
 </body>
 </html>

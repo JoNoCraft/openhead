@@ -22,7 +22,7 @@ Telefon, Bluetooth, AirPlay, CarPlay, Android Auto, FM, DAB+, Kamera und Fahrzeu
 
 ## Gut zu wissen
 
-- Die Karte braucht WebGL und Internet.
+- Die Karte braucht WebGL und Internet. Ohne Netz startet eine abgespeckte Oberfläche ohne Navi und Radio (nach einem ersten Besuch mit Internet).
 - Einstellungen, Heimadresse und Favoriten bleiben im Browser auf dem jeweiligen Gerät. Für Suche und Route gehen Anfrage und Standort an die Dienste unten.
 - Ein Prototyp: nicht während der Fahrt bedienen und im Zweifel den Schildern glauben.
 
