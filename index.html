@@ -149,7 +149,7 @@ button:active{transform:scale(.92)}
 </div>
 </div>
 <div id="klima">
-<div id="kdeck" inert><div class="kbezel"><h2 id="ktitle">Klima</h2><div class="ktop">
+<div id="kdeck" inert><div class="kopel"><div class="orow"><div class="oknob" data-o="temp" role="slider" tabindex="0" aria-label="Temperatur"><span class="oface"><i></i></span></div><div class="oknob" data-o="fan" role="slider" tabindex="0" aria-label="Gebläse"><span class="oface"><i></i></span></div><div class="oknob" data-o="dir" role="slider" tabindex="0" aria-label="Luftverteilung"><span class="oface"><i></i></span></div></div><div class="okeys"><button data-key="recirc" aria-label="Umluft"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-4l5-5h8l5 5v4Z"/><path d="M15 13a3 2.5 0 1 1-5-1M9 9.5l1 2.5 2.5-.8"/></svg></button><button data-key="ac" aria-label="Klimaanlage">❄︎ A/C</button><button data-key="rear" aria-label="Heckscheibenheizung"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M8 17c-1.5-2 1.5-3 0-5.5M12 17c-1.5-2 1.5-3 0-5.5M16 17c-1.5-2 1.5-3 0-5.5"/></svg></button></div></div><div class="kbezel"><h2 id="ktitle">Klima</h2><div class="ktop">
 <div class="kt" data-side="left"><div class="knob" role="slider" tabindex="0" aria-label="Temperatur Fahrer" aria-valuemin="15.5" aria-valuemax="29.5"><i></i><b data-t="left"></b><small>Fahrer</small></div><div class="kstep"><button data-temp="left" data-d="-0.5" aria-label="Fahrer kälter">−</button><button data-temp="left" data-d="0.5" aria-label="Fahrer wärmer">+</button></div></div>
 <div class="kfan"><span class="ms" aria-hidden="true">mode_fan</span><div id="kbars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kfanrow"><button data-fan="-1" aria-label="Gebläse schwächer">−</button><span id="kfanv"></span><button data-fan="1" aria-label="Gebläse stärker">+</button></div></div>
 <div class="kt" data-side="right"><div class="knob" role="slider" tabindex="0" aria-label="Temperatur Beifahrer" aria-valuemin="15.5" aria-valuemax="29.5"><i></i><b data-t="right"></b><small>Beifahrer</small></div><div class="kstep"><button data-temp="right" data-d="-0.5" aria-label="Beifahrer kälter">−</button><button data-temp="right" data-d="0.5" aria-label="Beifahrer wärmer">+</button></div></div>
@@ -924,9 +924,9 @@ reg.active?.postMessage(performance.getEntriesByType('resource').map(e=>e.name))
 .kkeys svg{width:30px;height:30px}
 .kkeys small{font-size:12px;margin-top:2px}
 #klima button[aria-pressed=true]{background:#0f766e;color:#fff}
-#car:has(#screen.dark) :is(#kbar,#klima:not(.vw) #kdeck){background:#132422;color:#e8f1ef;border-color:#2b3d41}
-#car:has(#screen.dark) :is(#kbar button:not([aria-pressed=true]),#klima:not(.vw) :is(.knob,#kdeck button:not([aria-pressed=true]))){background:#1f3533;color:#e8f1ef}
-#car:has(#screen.dark) #klima:not(.vw) #kbars i:not(.on){background:#2b4a46}
+#car:has(#screen.dark) :is(#kbar,#klima:not(.vw,.opel) #kdeck){background:#132422;color:#e8f1ef;border-color:#2b3d41}
+#car:has(#screen.dark) :is(#kbar button:not([aria-pressed=true]),#klima:not(.vw,.opel) :is(.knob,#kdeck button:not([aria-pressed=true]))){background:#1f3533;color:#e8f1ef}
+#car:has(#screen.dark) #klima:not(.vw,.opel) #kbars i:not(.on){background:#2b4a46}
 /* VW: Aussehen 1:1 aus der Climatronic-Vorlage, immer dunkel */
 #klima.vw #kdeck{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #klima.vw #kdeck{height:290px;padding:12px 18px 16px;gap:0;border:0;border-radius:0;color:#e8ecea;background-color:#18181a;background-image:radial-gradient(ellipse at 50% 0%,#ffffff12,transparent 70%),radial-gradient(#ffffff08 1px,transparent 0);background-size:100% 100%,4px 4px;box-shadow:inset 0 6px 14px #000c}
@@ -963,16 +963,55 @@ reg.active?.postMessage(performance.getEntriesByType('resource').map(e=>e.name))
 #klima.vw .kkeys :is(svg,.ms){display:none}
 #klima.vw .kkeys small{font-size:11px;margin:0;text-transform:uppercase}
 #klima.vw .kkeys [data-key=front] small:after,#klima.vw .kkeys [data-key=rear] small:after{content:' \2668\FE0E'}
+.kopel{display:none}
+/* Opel: nachempfunden dem Bedienteil im Astra G (drei Drehregler) */
+#klima.opel #kdeck{height:290px;padding:10px 18px 14px;border:0;border-radius:0;background:linear-gradient(180deg,#3a3d41,#25272a);color:#eceeef;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#klima.opel .kbezel{display:none}
+#klima.opel .kopel{flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.orow{width:100%;display:flex;justify-content:space-between}
+.oknob{width:204px;height:204px;position:relative;touch-action:none;cursor:pointer;border-radius:16px}
+.oknob .olab{position:absolute;width:30px;height:30px;margin:-15px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;pointer-events:none}
+.oknob .olab svg{width:28px;height:28px}
+.oknob[data-o=temp]:before{content:'';position:absolute;inset:20px;border-radius:50%;background:conic-gradient(from 225deg,#2f7fe0 0deg 120deg,#fff 120deg 150deg,#e0342c 150deg 270deg,#0000 270deg);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(closest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px))}
+.oface{position:absolute;left:46px;top:46px;width:112px;height:112px;border-radius:50%;background:repeating-conic-gradient(#0000 0 7deg,#0004 7deg 10deg),radial-gradient(circle at 40% 30%,#55595f,#1b1c1f 75%);box-shadow:0 8px 14px #000a,inset 0 1px 1px #fff5}
+.oface i{position:absolute;inset:12px;border-radius:50%;background:linear-gradient(160deg,#3c3f44,#222427);transform:rotate(var(--a,0deg))}
+.oface i:after{content:'';position:absolute;left:50%;top:3px;width:6px;height:28px;margin-left:-3px;border-radius:3px;background:#ffb000;box-shadow:0 0 8px #ffb000}
+.okeys{display:flex;gap:16px}
+#klima.opel .okeys button,#klima.opel .okeys button[aria-pressed=true]{width:130px;height:52px;border-radius:8px;background:linear-gradient(180deg,#34373b,#1f2023);color:#eceeef;font-size:17px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 3px 6px #0009}
+.okeys svg{width:28px;height:28px}
+.okeys button:after{content:'';width:22px;height:4px;border-radius:2px;background:#4a3a14}
+#klima.opel .okeys button[aria-pressed=true]:after{background:#ffb000;box-shadow:0 0 8px #ffb000}
 @media(prefers-reduced-motion:reduce){#kdeck{transition:none}}
 </style>
 <script>
 // Klima (Attrappe): bei VW im Climatronic-Aufbau, sonst schlicht
 {const box=$('#klima'),deck=$('#kdeck'),title=$('.cols section+section h3');
-const k={left:21.5,right:21,fan:3,auto:true,ac:true,sync:false,recirc:false,front:false,rear:false};
+const k={left:21.5,right:21,fan:3,auto:true,ac:true,sync:false,recirc:false,front:false,rear:false,dir:1};
 try{const d=JSON.parse(localStorage.getItem('oh-klima'));for(const n in k)if(typeof d?.[n]===typeof k[n])k[n]=d[n]}catch(e){}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const text=v=>v<=15.5?'LO':v>=29.5?'HI':v.toFixed(1).replace('.',',')+'°';
+// Opel: drei Drehregler, eine Temperaturzone
+const FAN=[0,2,4,5,7],STEPS={temp:29,fan:5,dir:5};
+const air=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const person='<circle cx="9" cy="4" r="2"/><path d="M9 8l1 7h5l2 6"/>',face='<path d="M22 7h-7l2.5-2.5M15 7l2.5 2.5"/>',feet='<path d="M3 19h8l-2.5-2.5M11 19l-2.5 2.5"/>',glass='<path d="M3 8c5-5 13-5 18 0l-2 11H5Z"/><path d="M9 16v-5M15 16v-5"/>';
+const DIR=[['Oben',air(person+face)],['Oben und Füße',air(person+face+feet)],['Füße',air(person+feet)],['Füße und Scheibe',air(glass+'<path d="M7 22h10"/>')],['Scheibe',air(glass)]];
+const put=(n,list)=>list.forEach((h,i)=>{const a=(-135+i*270/(list.length-1))*Math.PI/180,e=document.createElement('span');e.className='olab';e.innerHTML=h;e.style.left=102+86*Math.sin(a)+'px';e.style.top=102-86*Math.cos(a)+'px';n.append(e)});
+put($('.oknob[data-o=fan]'),['0','1','2','3','4']);put($('.oknob[data-o=dir]'),DIR.map(d=>d[1]));
+const value=n=>n==='temp'?Math.round((k.left-15.5)*2):n==='fan'?Math.round(k.fan*4/7):k.dir;
+function turn(n,i){i=clamp(i,0,STEPS[n]-1);if(i===value(n))return;
+if(n==='temp'){k.left=k.right=15.5+i/2;k.front=false}
+else if(n==='fan'){k.fan=FAN[i];k.auto=false}
+else{k.dir=i;k.front=false}
+save()}
+all('.oknob').forEach(e=>{const n=e.dataset.o;let down=false;
+const point=ev=>{const r=e.getBoundingClientRect(),a=Math.atan2(ev.clientX-r.left-r.width/2,r.top+r.height/2-ev.clientY)*180/Math.PI;turn(n,Math.round((clamp(a,-135,135)+135)/270*(STEPS[n]-1)))};
+e.onpointerdown=ev=>{down=true;e.setPointerCapture(ev.pointerId);point(ev)};
+e.onpointermove=ev=>{if(down)point(ev)};
+e.onpointerup=e.onpointercancel=()=>down=false;
+e.onkeydown=ev=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[ev.key];if(d){ev.preventDefault();turn(n,value(n)+d)}}});
+function drawOpel(){all('.oknob').forEach(e=>{const n=e.dataset.o,i=value(n),m=STEPS[n]-1;e.querySelector('i').style.setProperty('--a',(-135+i*270/m)+'deg');e.setAttribute('aria-valuemin',0);e.setAttribute('aria-valuemax',m);e.setAttribute('aria-valuenow',i);e.setAttribute('aria-valuetext',n==='temp'?text(k.left):n==='fan'?'Stufe '+i:DIR[i][0])})}
 function draw(){
+drawOpel();
 all('#klima [data-t]').forEach(e=>e.textContent=text(k[e.dataset.t]));
 all('#klima .kt').forEach(e=>{const v=k[e.dataset.side],n=e.querySelector('.knob');n.style.setProperty('--a',((v-15.5)/14*270-135)+'deg');n.setAttribute('aria-valuenow',v);n.setAttribute('aria-valuetext',text(v))});
 all('#klima [data-key]').forEach(b=>b.setAttribute('aria-pressed',k[b.dataset.key]));
@@ -995,7 +1034,7 @@ n.onpointerup=n.onpointercancel=()=>last=null;
 n.onkeydown=e=>{const d={ArrowUp:.5,ArrowRight:.5,ArrowDown:-.5,ArrowLeft:-.5}[e.key];if(d){e.preventDefault();temp(side,d)}}});
 $('#screen').addEventListener('pointerdown',()=>show(false),true);
 addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
-const brand=()=>{const vw=/^\s*VW\b/.test(title.lastChild.textContent);box.classList.toggle('vw',vw)};
+const brand=()=>{const vw=/^\s*VW\b/.test(title.lastChild.textContent);box.classList.toggle('vw',vw);box.classList.toggle('opel',/^\s*Opel\b/.test(title.lastChild.textContent))};
 new MutationObserver(brand).observe(title,{childList:true,characterData:true,subtree:true});
 brand();draw()}
 </script>
