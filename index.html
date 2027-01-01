@@ -613,7 +613,7 @@ panels.Einstellungen.splice(1,0,'Heimadresse','Daten löschen');
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('button'),t=b?.textContent;
 if(t==='Heimadresse'){$('[data-p=Einstellungen]').click();home?showPlace({name:'Zuhause',at:home.at,kind:'',address:home.address,osm:null},false):askHome()}
 else if(t==='Daten löschen')b.textContent='Wirklich alles löschen?';
-else if(t==='Wirklich alles löschen?'){window.ohWiping=true;try{for(const k of ['oh-home','oh-data','oh-car','oh-setup','oh-radio'])localStorage.removeItem(k)}catch(e){}location.reload()}});
+else if(t==='Wirklich alles löschen?'){window.ohWiping=true;try{for(const k of ['oh-home','oh-data','oh-car','oh-setup','oh-radio','oh-warn'])localStorage.removeItem(k)}catch(e){}location.reload()}});
 const oldOpenApp=openApp;
 openApp=t=>{if(t!=='Navi')return oldOpenApp(t);$('[data-p=Apps]').click();openSearch()};
 }
@@ -660,6 +660,21 @@ let previous=vol;
 function beep(freq,delay){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;o.type='sine';o.frequency.value=freq;
 g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,level()*.3),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.09);
 o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.1)}
+// Tempowarnung: zweimal vier Glöckchen, einmal je Überschreitung
+function chime(){if(!level()||!audio())return;
+for(let i=0;i<8;i++){const t=ctx.currentTime+.05+i*.2+(i>3?.35:0);
+for(const [f,peak] of [[1319,.3],[2637,.07]]){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,level()*peak),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
+o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.31)}}}
+let warn=true;try{warn=localStorage.getItem('oh-warn')!=='0'}catch(e){}
+const warnText=()=>'Tempowarnung: '+(warn?'An':'Aus');
+panels.Einstellungen.splice(1,0,warnText());
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.textContent.startsWith('Tempowarnung'))return;
+warn=!warn;b.textContent=panels.Einstellungen[1]=warnText();b.setAttribute('aria-pressed',warn);try{localStorage.setItem('oh-warn',warn?'1':'0')}catch(e){}if(warn)chime()});
+let overSince=0,underSince=0,warned=false;
+setInterval(()=>{const sign=$('#limit'),speed=+$('#tacho b')?.textContent,over=sign&&!sign.hidden&&speed>+sign.textContent+3,now=performance.now();
+if(over){underSince=0;overSince||=now;if(warn&&!warned&&now-overSince>1200){warned=true;chime()}}
+else{overSince=0;underSince||=now;if(now-underSince>3000)warned=false}},300);
 for(const b of all('[data-vol]'))b.addEventListener('click',()=>{const stuck=vol===previous;previous=vol;if(!level()||!audio())return;
 const f=330*2**(vol/20);beep(f,0);if(stuck)beep(f,.13)});
 document.addEventListener('pointerup',e=>{if(e.target.closest('#status,#grip'))audio()},true);
