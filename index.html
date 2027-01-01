@@ -149,7 +149,7 @@ button:active{transform:scale(.92)}
 </div>
 </div>
 <div id="klima">
-<div id="kdeck" inert><h2 id="ktitle">Klima</h2><div class="ktop">
+<div id="kdeck" inert><div class="kbezel"><h2 id="ktitle">Klima</h2><div class="ktop">
 <div class="kt" data-side="left"><div class="knob" role="slider" tabindex="0" aria-label="Temperatur Fahrer" aria-valuemin="15.5" aria-valuemax="29.5"><i></i><b data-t="left"></b><small>Fahrer</small></div><div class="kstep"><button data-temp="left" data-d="-0.5" aria-label="Fahrer kälter">−</button><button data-temp="left" data-d="0.5" aria-label="Fahrer wärmer">+</button></div></div>
 <div class="kfan"><span class="ms" aria-hidden="true">mode_fan</span><div id="kbars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kfanrow"><button data-fan="-1" aria-label="Gebläse schwächer">−</button><span id="kfanv"></span><button data-fan="1" aria-label="Gebläse stärker">+</button></div></div>
 <div class="kt" data-side="right"><div class="knob" role="slider" tabindex="0" aria-label="Temperatur Beifahrer" aria-valuemin="15.5" aria-valuemax="29.5"><i></i><b data-t="right"></b><small>Beifahrer</small></div><div class="kstep"><button data-temp="right" data-d="-0.5" aria-label="Beifahrer kälter">−</button><button data-temp="right" data-d="0.5" aria-label="Beifahrer wärmer">+</button></div></div>
@@ -158,7 +158,7 @@ button:active{transform:scale(.92)}
 <button data-key="recirc" aria-label="Umluft"><span class="ms">autorenew</span><small>Umluft</small></button>
 <button data-key="front" aria-label="Frontscheibe maximal entfrosten"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5C7.5 3.500 16.500 3.500 21.500 9.500L19 20H5Z"/><path d="M8 17c-1.500-2 1.500-3 0-5.500M12 17c-1.500-2 1.500-3 0-5.500M16 17c-1.500-2 1.500-3 0-5.500"/></svg><small>MAX</small></button>
 <button data-key="rear" aria-label="Heckscheibenheizung"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M8 17c-1.500-2 1.500-3 0-5.500M12 17c-1.500-2 1.500-3 0-5.500M16 17c-1.500-2 1.500-3 0-5.500"/></svg><small>Heck</small></button>
-</div></div>
+</div></div></div>
 <div id="kbar">
 <div class="kmini"><button data-temp="left" data-d="-0.5" aria-label="Fahrer kälter">−</button><b data-t="left"></b><button data-temp="left" data-d="0.5" aria-label="Fahrer wärmer">+</button></div>
 <div class="kmid"><button data-key="recirc" id="kair"></button><button data-key="ac">A/C</button><button id="kmore" aria-expanded="false" aria-controls="kdeck">Klima<span class="ms" aria-hidden="true">expand_more</span></button></div>
@@ -903,7 +903,7 @@ reg.active?.postMessage(performance.getEntriesByType('resource').map(e=>e.name))
 #kdeck{position:absolute;left:0;right:0;bottom:48px;z-index:20;height:300px;box-sizing:border-box;padding:12px 18px 14px;display:flex;flex-direction:column;gap:10px;background:#eaf5f2;color:#14191f;border-top:1px solid #a9d3ca;border-radius:20px 20px 0 0;box-shadow:0 -8px 28px #0004;transform:translateY(120%);visibility:hidden;transition:transform .35s cubic-bezier(.22,1,.36,1),visibility 0s .35s}
 #klima.open #kdeck{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.22,1,.36,1)}
 #ktitle{margin:0;font-size:18px;text-align:center;opacity:.7}
-#klima.vw #ktitle{text-transform:uppercase;letter-spacing:5px}
+.kbezel{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
 .ktop{flex:1;display:flex;justify-content:space-between;align-items:center;gap:14px}
 .kt{width:200px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .knob{width:200px;height:112px;border-radius:16px;background:#fbfdfc;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;box-sizing:border-box}
@@ -911,13 +911,6 @@ reg.active?.postMessage(performance.getEntriesByType('resource').map(e=>e.name))
 .knob b{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums}
 .knob small{font-size:15px;opacity:.7}
 .kstep button{width:96px;height:44px;border-radius:12px;background:#fbfdfc;color:inherit;font-size:28px}
-/* VW: Drehregler wie bei der Climatronic */
-#klima.vw .kt{justify-content:center}
-#klima.vw .kstep{display:none}
-#klima.vw .knob{width:164px;height:164px;border-radius:50%;touch-action:none;cursor:grab;box-shadow:0 4px 14px #0003}
-#klima.vw .knob:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 225deg,#1673d1,#14a39a 30%,#ffb547 55%,#e8590c 75%,#0000 75%);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 11px),#000 calc(100% - 10px));mask:radial-gradient(closest-side,#0000 calc(100% - 11px),#000 calc(100% - 10px))}
-#klima.vw .knob i{display:block;position:absolute;inset:0;transform:rotate(var(--a,0deg));pointer-events:none}
-#klima.vw .knob i:after{content:'';position:absolute;left:50%;top:-2px;width:15px;height:15px;margin-left:-10px;border-radius:50%;background:#14191f;border:3px solid #fff}
 .kfan{display:flex;flex-direction:column;align-items:center;gap:6px}
 .kfan>.ms{color:#0f766e}
 #kbars{display:flex;align-items:flex-end;gap:6px;height:44px}
@@ -931,11 +924,58 @@ reg.active?.postMessage(performance.getEntriesByType('resource').map(e=>e.name))
 .kkeys svg{width:30px;height:30px}
 .kkeys small{font-size:12px;margin-top:2px}
 #klima button[aria-pressed=true]{background:#0f766e;color:#fff}
-#car:has(#screen.dark) :is(#kbar,#kdeck){background:#132422;color:#e8f1ef;border-color:#2b3d41}
-#car:has(#screen.dark) :is(.knob,#klima button:not([aria-pressed=true])){background:#1f3533;color:#e8f1ef}
-#car:has(#screen.dark) .knob i:after{background:#e8f1ef;border-color:#132422}
-#car:has(#screen.dark) #kbars i:not(.on){background:#2b4a46}
-@media(prefers-reduced-motion:reduce){#kdeck{transition:none}}
+#car:has(#screen.dark) #klima:not(.vw) :is(#kbar,#kdeck){background:#132422;color:#e8f1ef;border-color:#2b3d41}
+#car:has(#screen.dark) #klima:not(.vw) :is(.knob,button:not([aria-pressed=true])){background:#1f3533;color:#e8f1ef}
+#car:has(#screen.dark) #klima:not(.vw) #kbars i:not(.on){background:#2b4a46}
+/* VW: Aussehen 1:1 aus der Climatronic-Vorlage, immer dunkel */
+#klima.vw{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#klima.vw #kbar{padding:0 14px;background:#141917;color:#fff;border-top:1px solid #ffffff20;box-shadow:0 -4px 16px #0005;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+#klima.vw.open #kbar{transform:translateY(-290px)}
+#klima.vw .kmini button{width:34px;height:32px;border:1px solid #ffffff20;border-radius:6px;background:#ffffff12;color:#fff;font-size:19px;font-weight:650}
+#klima.vw .kmini b{width:54px;font-size:18px;font-weight:700}
+#klima.vw .kmid button{height:auto;padding:5px 10px;border:1px solid #ffffff24;border-radius:6px;background:#ffffff10;color:#d5ddd9;font-size:12px;font-weight:650}
+#klima.vw .kmid button[aria-pressed=true]{background:#0b7652;border-color:#179c6e;color:#fff}
+#klima.vw #kair:before{content:'↻\00a0\00a0'}
+#klima.vw #kmore{background:#242c29;color:#fff;gap:5px}
+#klima.vw #kmore .ms{display:none}
+#klima.vw #kmore:after{content:'▲';transition:transform .3s}
+#klima.vw.open #kmore:after{transform:rotate(180deg)}
+#klima.vw #kdeck{bottom:0;height:290px;padding:12px 18px 16px;gap:0;border:0;border-radius:0;color:#e8ecea;background-color:#18181a;background-image:radial-gradient(ellipse at 50% 0%,#ffffff12,transparent 70%),radial-gradient(#ffffff08 1px,transparent 0);background-size:100% 100%,4px 4px;box-shadow:inset 0 6px 14px #000c;transform:translateY(100%)}
+#klima.vw.open #kdeck{transform:none}
+#klima.vw #kdeck:before{content:'';position:absolute;top:4px;left:10px;right:10px;border-top:1.5px dashed #d2d7dc47}
+#klima.vw #ktitle{display:none}
+#klima.vw .kbezel{padding:14px 16px;border:1px solid #323438;border-radius:14px;background:linear-gradient(180deg,#101012,#1c1d20);box-shadow:0 8px 20px #000c,inset 0 1px 0 #ffffff1f;justify-content:space-between}
+#klima.vw .ktop{flex:none;gap:12px;min-height:108px}
+#klima.vw .kt{width:auto}
+#klima.vw .kstep,#klima.vw .kfan>.ms{display:none}
+#klima.vw .knob{width:108px;height:108px;border-radius:50%;touch-action:none;cursor:grab;color:#fff;background:conic-gradient(from 215deg,#1e90ff 0deg,#70b8ff 65deg,#fff 145deg,#ff7b54 215deg,#ff2414 290deg,transparent 290deg);box-shadow:0 6px 14px #000d,0 0 12px #ff2a1a26}
+#klima.vw .knob i{display:block;position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a3d42,#17181a 70%,#0d0e10);border:3px solid #b8bec7;box-shadow:inset 0 2px 6px #ffffff40,inset 0 -4px 8px #000e}
+#klima.vw .knob b,#klima.vw .knob small{position:relative}
+#klima.vw .knob b{font-size:24px;font-weight:700;letter-spacing:-.5px;text-shadow:0 0 8px #ffffff59}
+#klima.vw .knob small{color:#ff2a1a;opacity:1;font-size:10px;font-weight:750;letter-spacing:1px;text-transform:uppercase}
+#klima.vw .kfan{flex:1;height:108px;box-sizing:border-box;padding:10px;gap:0;justify-content:space-between;background:#0a0c0e;border:1px solid #2b2e33;border-radius:8px;box-shadow:inset 0 2px 10px #000f}
+#klima.vw .kfan:before{content:'CLIMATRONIC';color:#ff2a1a;font-size:11px;font-weight:750;letter-spacing:1.5px;text-shadow:0 0 6px #ff2a1a99}
+#klima.vw #kbars{height:26px;gap:5px}
+#klima.vw #kbars i{width:12px;border-radius:2px;background:#232629}
+#klima.vw #kbars i:nth-child(1){height:8px!important}
+#klima.vw #kbars i:nth-child(2){height:11px!important}
+#klima.vw #kbars i:nth-child(3){height:14px!important}
+#klima.vw #kbars i:nth-child(4){height:17px!important}
+#klima.vw #kbars i:nth-child(5){height:20px!important}
+#klima.vw #kbars i:nth-child(6){height:23px!important}
+#klima.vw #kbars i:nth-child(7){height:26px!important}
+#klima.vw #kbars i.on{background:#ff2a1a;box-shadow:0 0 8px #ff2a1ac0}
+#klima.vw .kfanrow{gap:14px}
+#klima.vw .kfanrow button{width:auto;height:auto;padding:0 5px;background:transparent;color:#fff;font-size:22px;line-height:1}
+#klima.vw #kfanv{width:auto;font-size:0}
+#klima.vw #kfanv:after{content:'GEBLÄSE';color:#ccc;font-size:14px;font-weight:400}
+#klima.vw .kkeys button,#klima.vw .kkeys button[aria-pressed=true]{height:auto;min-height:48px;padding:7px 4px;gap:4px;border:1px solid #0b0c0d;border-top-color:#3d4047;border-radius:6px;background:linear-gradient(180deg,#27292d,#18191c);color:#ff2a1a;text-shadow:0 0 6px #ff2a1a8c;font-size:11px;font-weight:750;box-shadow:0 3px 6px #000c}
+#klima.vw .kkeys button:after{content:'';width:16px;height:3px;border-radius:2px;background:#3a2610}
+#klima.vw .kkeys button[aria-pressed=true]:after{background:#ff9500;box-shadow:0 0 8px #ff9500}
+#klima.vw .kkeys :is(svg,.ms){display:none}
+#klima.vw .kkeys small{font-size:11px;margin:0;text-transform:uppercase}
+#klima.vw .kkeys [data-key=front] small:after,#klima.vw .kkeys [data-key=rear] small:after{content:' \2668\FE0E'}
+@media(prefers-reduced-motion:reduce){#kdeck,#klima.vw #kbar{transition:none}}
 </style>
 <script>
 // Klima (Attrappe): bei VW im Climatronic-Aufbau, sonst schlicht
@@ -967,7 +1007,7 @@ n.onpointerup=n.onpointercancel=()=>last=null;
 n.onkeydown=e=>{const d={ArrowUp:.5,ArrowRight:.5,ArrowDown:-.5,ArrowLeft:-.5}[e.key];if(d){e.preventDefault();temp(side,d)}}});
 $('#screen').addEventListener('pointerdown',()=>show(false),true);
 addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
-const brand=()=>{const vw=/^\s*VW\b/.test(title.lastChild.textContent);box.classList.toggle('vw',vw);$('#ktitle').textContent=vw?'Climatronic':'Klima'};
+const brand=()=>{const vw=/^\s*VW\b/.test(title.lastChild.textContent);box.classList.toggle('vw',vw);$('#kmore').firstChild.textContent=vw?'Mehr':'Klima';$('#kbar [data-key=ac]').textContent=vw?'AC':'A/C'};
 new MutationObserver(brand).observe(title,{childList:true,characterData:true,subtree:true});
 brand();draw()}
 </script>
