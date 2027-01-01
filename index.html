@@ -289,8 +289,8 @@ if(!done)start()}
 #limit[hidden]{display:none}
 #screen:has(#navcard:not([hidden])) #limit{bottom:237px}
 #tacho.over{color:#d5222a}
-#lanes{position:absolute;right:12px;bottom:225px;z-index:2;max-width:336px;box-sizing:border-box;padding:8px;border:3px solid #fff;border-radius:16px;background:#14191f;color:#fff;text-align:center;box-shadow:0 6px 24px #0008;pointer-events:none;animation:lanein .35s ease-out}
-#lanes[hidden]{display:none}
+#lanes{position:absolute;right:12px;bottom:225px;z-index:2;max-width:336px;box-sizing:border-box;padding:8px;border:3px solid #fff;border-radius:16px;background:#14191f;color:#fff;text-align:center;box-shadow:0 6px 24px #0008;pointer-events:none;transition:opacity .35s ease,transform .45s cubic-bezier(.2,1.3,.4,1),visibility 0s}
+#lanes.off{opacity:0;visibility:hidden;transform:translateX(40px) scale(.85);transition:opacity .35s ease,transform .35s ease-in,visibility 0s .35s}
 #screen:has(#panel:not([hidden])) #lanes{right:372px;bottom:325px}
 #lanes b{display:block;font-size:26px;line-height:1.1;margin-bottom:6px}
 #lanes p{display:flex;gap:4px;margin:0;justify-content:center}
@@ -302,9 +302,8 @@ if(!done)start()}
 #lanes.many div{min-width:40px}
 #lanes.many .ms{font-size:34px;margin:0 -4px}
 #lanes.now div.best{animation:lanepulse 1s ease-in-out infinite}
-@keyframes lanein{from{transform:translateY(24px);opacity:0}}
 @keyframes lanepulse{50%{filter:brightness(1.35)}}
-@media(prefers-reduced-motion:reduce){#lanes,#lanes div{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#lanes,#lanes.off,#lanes div{animation:none!important;transition:none!important}}
 #navcard{left:0;bottom:79px;width:360px;height:134px;z-index:1;border-width:1px 1px 0 0!important}
 #navcard p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px}
 #navcard b{font-size:22px}
@@ -351,7 +350,7 @@ const status=(icon,dist,street='')=>{$('#turnicon').textContent=icon;$('#dist').
 status('explore','Kein Ziel');
 const tacho=make('div','tacho','<b>0</b><span>km/h</span>','card');tacho.hidden=false;
 let lastFix=null,fixTimer;
-const lanes=make('div','lanes','');lanes.setAttribute('role','img');
+const lanes=make('div','lanes','');lanes.setAttribute('role','img');lanes.hidden=false;lanes.className='off';
 const sign=make('div','limit','');sign.setAttribute('aria-label','Tempolimit');
 const showSpeed=v=>{const k=Math.round(Math.max(0,v)*3.6);tacho.firstChild.textContent=k;const f=$('#plist strong');if(f&&$('#ptitle').textContent==='Fahrzeug')f.textContent=k};
 function gpsSpeed(p){const at=[p.coords.longitude,p.coords.latitude],t=p.timestamp;let v=p.coords.speed;
@@ -446,12 +445,12 @@ tacho.classList.toggle('over',!!v&&+tacho.firstChild.textContent>v+3)}
 // Spurassistent: Valhalla liefert je Spur Bitmasken der Richtungen. active = beste Spur, valid = auch möglich.
 const ARROWS=[[256,'u_turn_left'],[4,'turn_sharp_left'],[8,'turn_left'],[16,'turn_slight_left'],[512,'merge'],[2,'straight'],[1024,'merge'],[32,'turn_slight_right'],[64,'turn_right'],[128,'turn_sharp_right']];
 function showLanes(m,to){const l=m&&to<=Math.max(400,(route?.speed||0)*25)?m.lanes:null;
-const useful=l?.length>1&&l.some(x=>x.active||x.valid);lanes.hidden=!useful;if(!useful)return;
+const useful=l?.length>1&&l.some(x=>x.active||x.valid);lanes.classList.toggle('off',!useful);if(!useful)return; // Inhalt bleibt beim Ausblenden stehen
 const row=document.createElement('p'),head=document.createElement('b');head.textContent=fmt(to);
 lanes.classList.toggle('many',l.length>4);lanes.classList.toggle('now',to<150);
 row.append(...l.map(x=>{const good=x.active||x.valid||0,d=document.createElement('div');d.className=x.active?'best':x.valid?'ok':'';
 const found=ARROWS.filter(([bit])=>x.directions&bit);
-d.innerHTML=(found.length?found:[[2,'straight']]).map(([bit,icon])=>`<span class="ms${good&bit?' go':''}" aria-hidden="true">${icon}</span>`).join('');return d}));lanes.replaceChildren(head,row);
+d.innerHTML=(found.length?found:[[2,'straight']]).map(([bit,icon])=>`<span class="ms${good&bit?' go':''}" aria-hidden="true">${icon}</span>`).join('');d.style.animationDelay=`-${performance.now()%1000}ms`;return d}));lanes.replaceChildren(head,row);
 const n=l.filter(x=>x.active).length||l.filter(x=>x.valid).length;lanes.setAttribute('aria-label',`${l.length} Spuren, ${n} passend`)}
 
 function progress(){if(!route)return;const {pts,cum,man}=route,k=Math.cos(pos[1]*rad);let best={d:1e12,s:0,i:0};
