@@ -818,9 +818,11 @@ box.className='st';b.append(st.name,Object.assign(document.createElement('small'
 f.className='fav';f.innerHTML=ic('star');f.setAttribute('aria-label','Favorit');f.setAttribute('aria-pressed',fav);
 f.onclick=()=>{data.favs=fav?data.favs.filter(x=>x.id!==st.id):[...data.favs,st];keep();if(tab==='Favoriten')shown=data.favs;draw('Noch keine Favoriten. Stern antippen.')};
 box.append(b,f);return box}));if(!shown.length)list.textContent=empty||'Nichts gefunden.'}
+// Streamtheworld (u. a. Radio 538) ist oft mit http eingetragen, liefert aber auch https
+const secure=x=>/^http:\/\/playerservices\.streamtheworld\.com\/api\/livestream-redirect\//.test(x.url)?{...x,url_resolved:x.url.replace('http:','https:')}:x;
 async function load(params){const run=++req;list.textContent='Suche …';
 try{const found=await api('stations/search?'+new URLSearchParams({limit:40,hidebroken:true,order:'clickcount',reverse:true,...params}));if(run!==req)return;
-shown=found.filter(x=>x.url_resolved&&(hls||!+x.hls)&&(location.protocol!=='https:'||x.url_resolved.startsWith('https:'))).map(x=>({id:x.stationuuid,name:x.name.trim(),url:x.url_resolved,logo:x.favicon||'',info:[x.countrycode,x.codec,x.bitrate?x.bitrate+' kbit/s':''].filter(Boolean).join(' · ')}));draw()}
+shown=found.map(secure).filter(x=>x.url_resolved&&(hls||!+x.hls)&&(location.protocol!=='https:'||x.url_resolved.startsWith('https:'))).map(x=>({id:x.stationuuid,name:x.name.trim(),url:x.url_resolved,logo:x.favicon||'',info:[x.countrycode,x.codec,x.bitrate?x.bitrate+' kbit/s':''].filter(Boolean).join(' · ')}));draw()}
 catch(e){if(run===req)list.textContent='Senderliste nicht erreichbar. Internet prüfen.'}}
 function typing(v){kbd.hidden=!v;rb.classList.toggle('typing',v);if(rb.isConnected)$('#ptitle').hidden=v}
 function choose(name){tab=name;typing(false);q.value='';all('[data-chip]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.chip===name));
