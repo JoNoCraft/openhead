@@ -299,11 +299,9 @@ if(!done)start()}
 #map .maplibregl-ctrl-top-left{top:56px}
 #map .maplibregl-ctrl-attrib{font-size:12px;color:#14191f}
 #map .maplibregl-ctrl-attrib button{min-width:0;height:24px;width:24px}
-/* Standort: im Stand Punkt mit Schein, beim Fahren Pfeil mit runder Rückseite */
-.pos{width:32px;height:32px;box-sizing:border-box;border-radius:50%;background:#0f766e;border:4px solid #fff;box-shadow:0 1px 6px #0006,0 0 0 18px #0f766e2e}
-.pos svg{position:absolute;left:-12px;top:-27px;width:48px;height:78px;display:none;overflow:visible;filter:drop-shadow(0 2px 4px #0006)}
-#screen.driving .pos{background:none;border-color:transparent;box-shadow:none}
-#screen.driving .pos svg{display:block}
+/* Standort: im Stand Punkt mit Schein, beim Fahren Pfeil; die Form wächst per Skript heraus */
+.pos{width:32px;height:32px}
+.pos svg{position:absolute;left:-32px;top:-32px;width:96px;height:96px;overflow:visible;filter:drop-shadow(0 2px 4px #0006)}
 .dest{width:20px;height:20px;border-radius:50%;background:#e8590c;border:5px solid #fff;box-shadow:0 1px 6px #0006}
 #mapbtns{position:absolute;left:14px;top:100px;z-index:1;display:flex;flex-direction:column;gap:10px}
 #mapbtns button{box-shadow:0 2px 8px #0004}
@@ -392,7 +390,16 @@ const map=new maplibregl.Map({container:mapEl,style:'https://tiles.openfreemap.o
 map.addControl(new maplibregl.AttributionControl({compact:true}),'top-left');
 const el=c=>{const d=document.createElement('div');d.className=c;return d};
 const me=new maplibregl.Marker({element:el('pos'),rotationAlignment:'map',pitchAlignment:'viewport'}).setLngLat(pos).addTo(map);
-me.getElement().innerHTML='<svg viewBox="-32 -52 64 104" aria-hidden="true"><path d="M0-44L20.5-12A24 24 0 1 1-20.5-12Z" fill="#0f766e" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>';
+me.getElement().innerHTML='<svg viewBox="-64 -64 128 128" aria-hidden="true"><circle r="45" fill="#0f766e"/><path fill="#0f766e" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>';
+// t = 0: Punkt, t = 1: Pfeil. Die Spitze wächst aus dem Kreis und zieht sich wieder zurück.
+{const [halo,shape]=me.getElement().querySelector('svg').children;let t=0,goal=0,frame=0,last=0;
+const paint=()=>{const r=19+5*t,d=r+.01+(44-r-.01)*t,a=Math.acos(r/d),x=r*Math.sin(a),y=-r*Math.cos(a);
+shape.setAttribute('d',`M0 ${-d}L${x} ${y}A${r} ${r} 0 1 1 ${-x} ${y}Z`);halo.setAttribute('opacity',.18*(1-t))};
+const step=now=>{const dt=Math.min(50,now-last)/380;last=now;t=goal>t?Math.min(goal,t+dt):Math.max(goal,t-dt);paint();frame=t===goal?0:requestAnimationFrame(step)};
+new MutationObserver(()=>{const g=$('#screen').classList.contains('driving')?1:0;if(g===goal)return;goal=g;
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){t=g;return paint()}
+if(!frame){last=performance.now();frame=requestAnimationFrame(step)}}).observe($('#screen'),{attributes:true,attributeFilter:['class']});
+paint()}
 let from=pos; // letzter Punkt für die Fahrtrichtung
 const pin=new maplibregl.Marker({element:el('dest')});
 
