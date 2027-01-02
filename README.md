@@ -10,6 +10,7 @@ Oberfläche für ein eigenes Auto-Radio, als eine einzige HTML-Datei. Später so
 - **Orte:** Detailansicht mit Fotos, Heimadresse mit „Nach Hause“-Knopf
 - **RadioBrowser:** Internetradio mit Suche, Favoriten, Senderlogo (im Store installieren)
 - **Klima (Attrappe):** Leiste unten mit ausklappbarem Panel, bei VW im Climatronic-Aufbau, bei Opel mit drei Drehreglern wie im Astra G, bei BMW wie im E46, bei Ford wie im Kuga
+- **Suche:** mit Favoriten (Stern) und letzten Zielen, Tastatur erscheint beim Antippen des Suchfelds
 - **Drumherum:** Einrichtungsassistent, Dunkelmodus, Format für 4 DIN, Klingelton und Bediensounds
 
 ## Noch Attrappe

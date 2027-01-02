@@ -6,7 +6,7 @@
 <title>OpenHead Prototyp</title>
 <meta name="claude:search" content="Klickbarer Prototyp einer Auto-Headunit-Oberfläche mit Karte im Hintergrund und hellen, deckenden, randbündigen Overlays. Für 4-DIN-Schächte.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=add_location,airplay,android,apps,arrow_back,autorenew,backspace,bluetooth,call,call_end,cell_tower,close,cottage,dark_mode,directions_car,do_not_disturb_on,expand_more,explore,flag,fork_left,fork_right,home,local_gas_station,local_parking,menu_book,merge,mic,mic_off,mode_fan,more_vert,my_location,navigation,partly_cloudy_day,pause,play_arrow,podcasts,public,radio,ring_volume,roundabout_right,search,settings,signal_cellular_alt,skip_next,skip_previous,smartphone,speed,star,storefront,straight,turn_left,turn_right,turn_sharp_left,turn_sharp_right,turn_slight_left,turn_slight_right,u_turn_left,u_turn_right,videocam,volume_down,volume_off,volume_up,wifi,wifi_tethering&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=add_location,airplay,android,apps,arrow_back,autorenew,backspace,bluetooth,call,call_end,cell_tower,close,cottage,dark_mode,directions_car,do_not_disturb_on,expand_more,explore,flag,fork_left,fork_right,history,home,local_gas_station,local_parking,menu_book,merge,mic,mic_off,mode_fan,more_vert,my_location,navigation,partly_cloudy_day,pause,play_arrow,podcasts,public,radio,ring_volume,roundabout_right,search,settings,signal_cellular_alt,skip_next,skip_previous,smartphone,speed,star,storefront,straight,turn_left,turn_right,turn_sharp_left,turn_sharp_right,turn_slight_left,turn_slight_right,u_turn_left,u_turn_right,videocam,volume_down,volume_off,volume_up,wifi,wifi_tethering&display=block">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
 <style>
@@ -351,11 +351,29 @@ if(!done)start()}
 #toast{z-index:7}
 #search{position:absolute;inset:0 0 80px;z-index:5;background:#eaf5f2;display:flex;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box}
 #screen.dark #search{background:#10201e}
-#search .row input{flex:1;min-width:0;height:56px;box-sizing:border-box;border-radius:10px;border:2px solid #c4ddd7;padding:0 14px;font:20px Barlow,sans-serif;background:#fff;color:#14191f}
-#screen.dark #search .row input{background:#161e21;color:#eef4f3;border-color:#2b3d41}
-#results{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;font-size:18px}
-#results button{height:52px;min-width:0;padding:0 10px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
-#results small{display:block;font-weight:400}
+#search .sfield{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:56px;box-sizing:border-box;border-radius:28px;background:#fbfdfc;padding:0 18px;border:2px solid #c4ddd7}
+#search .sfield:focus-within{border-color:#0f766e}
+#search .sfield>.ms{color:#0f766e}
+#search .sfield input{flex:1;min-width:0;border:0;outline:0;background:none;font:20px Barlow,sans-serif;color:inherit}
+#search #qclose{width:56px;height:56px;border-radius:28px;padding:0}
+#screen.dark #search .sfield{background:#161e21;border-color:#2b3d41;color:#eef4f3}
+#results{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:18px;overscroll-behavior:contain}
+#results h4{margin:8px 4px 0;font-size:15px;font-weight:600;opacity:.65}
+#results p{margin:12px 4px}
+.sres{display:flex;flex:none;align-items:stretch;background:#fbfdfc;border-radius:14px;overflow:hidden}
+#screen.dark .sres{background:#1a2b2a}
+#results .sres button{background:none;color:inherit;border:0;border-radius:0;height:64px}
+#results .sres .go{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:0 8px 0 14px;text-align:left}
+.sres .go>.ms{flex:none;width:40px;height:40px;border-radius:20px;background:#d5efe9;color:#0f766e;display:flex;align-items:center;justify-content:center}
+#screen.dark .sres .go>.ms{background:#243f3c;color:#5fd0c2}
+.sres .txt{flex:1;min-width:0}
+.sres .txt b,.sres .txt small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sres .txt b{font-size:19px;font-weight:600}
+.sres .txt small{font-size:15px;opacity:.7}
+.sres em{font-style:normal;font-size:15px;opacity:.7;white-space:nowrap}
+#results .sres .fav{width:60px;flex:none;padding:0;color:#b5c7c3}
+#results .sres .fav[aria-pressed=true]{color:#e8590c;background:none}
+#nkbd[hidden]{display:none}
 #nkbd div{display:flex;gap:6px;margin-top:6px}
 #nkbd button{flex:1;min-width:0;height:44px;padding:0;border-radius:8px}
 #nkbd .wide{flex:4}
@@ -369,7 +387,7 @@ const ic=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
 const btns=make('div','mapbtns',`<button id="find" aria-label="Ziel suchen">${ic('search')}</button><button id="center" aria-label="Auf Position zentrieren">${ic('my_location')}</button>`);
 const card=make('div','navcard','<p id="eta"></p><div class="row"><button id="demo">Demo-Fahrt</button><button id="stop">Beenden</button></div>','card');
 const msg=make('p','navmsg','');msg.setAttribute('role','status');
-const search=make('div','search',`<div class="row"><input id="q" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Ziel" placeholder="Wohin?"><button id="qclose" aria-label="Suche schließen">${ic('close')}</button></div><div id="results" aria-live="polite"></div><div id="nkbd"></div>`);
+const search=make('div','search',`<div class="row"><label class="sfield">${ic('search')}<input id="q" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Ziel" placeholder="Wohin?"></label><button id="qclose" aria-label="Suche schließen">${ic('close')}</button></div><div id="results" aria-live="polite"></div><div id="nkbd"></div>`);
 let msgTimer;
 const say=t=>{msg.textContent=t;msg.hidden=false;clearTimeout(msgTimer);msgTimer=setTimeout(()=>msg.hidden=true,5000)};
 const status=(icon,dist,street='')=>{$('#turnicon').textContent=icon;$('#dist').textContent=dist;$('#street').textContent=street};
@@ -554,18 +572,41 @@ if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{const first=!gp
 // Zielsuche mit Bildschirmtastatur
 const q=$('#q'),results=$('#results');
 $('#nkbd').innerHTML=['1234567890','QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNMß-⌫'].map(r=>'<div>'+[...r].map(k=>k==='⌫'?`<button data-nk="del" aria-label="Löschen">${ic('backspace')}</button>`:`<button data-nk="${k}">${k}</button>`).join('')+'</div>').join('')+'<div><button class="wide" data-nk=" ">Leerzeichen</button><button data-nk="go" aria-pressed="true" style="flex:2">Suchen</button></div>';
-const openSearch=()=>{q.value='';results.replaceChildren();search.hidden=false};
-async function find(){const text=q.value.trim();if(!text)return;results.textContent='Suche …';
-try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&lang=de&limit=6&lat=${pos[1]}&lon=${pos[0]}`);if(!r.ok)throw 0;const {features}=await r.json();
-results.replaceChildren(...features.map(f=>{const p=f.properties,street=[p.street,p.housenumber].filter(Boolean).join(' '),name=p.name||street||p.city,b=document.createElement('button');
-b.append(name,Object.assign(document.createElement('small'),{textContent:[p.name&&street,p.city].filter(Boolean).join(', ')}));
-b.onclick=()=>{search.hidden=true;showPlace(fromPhoton(f),true)};return b}));
-if(!features.length)results.textContent='Nichts gefunden.'}catch(e){results.textContent='Suche nicht erreichbar.'}}
-$('#nkbd').onclick=e=>{const k=e.target.closest('button')?.dataset.nk;if(k===undefined)return;if(k==='go')return find();if(k==='del')q.value=q.value.slice(0,-1);else q.value+=!q.value||/[ -]$/.test(q.value)?k:k.toLowerCase()};
+// Favoriten und letzte Ziele, nur auf diesem Gerät
+const saved=k=>{try{const l=JSON.parse(localStorage.getItem(k));return Array.isArray(l)?l.filter(d=>d&&Array.isArray(d.at)):[]}catch(e){return[]}};
+let favs=saved('oh-fav'),recent=saved('oh-recent');
+const keep=(k,v)=>{try{if(!window.ohWiping)localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const slim=d=>({name:d.name,at:d.at,address:d.address||'',kind:d.kind||'',osm:d.osm||null});
+const same=(a,b)=>metres(a.at,b.at)<30;
+const isFav=d=>favs.some(f=>same(f,d));
+function toggleFav(d){favs=isFav(d)?favs.filter(f=>!same(f,d)):[slim(d),...favs];keep('oh-fav',favs)}
+function remember(d){if(!d||d.name==='Zuhause')return;recent=[slim(d),...recent.filter(r=>!same(r,d))].slice(0,20);keep('oh-recent',recent)}
+const keys=on=>$('#nkbd').hidden=!on;
+function sRow(d,icon,home_){const e=document.createElement('div');e.className='sres';
+e.innerHTML=`<button class="go">${ic(icon)}<span class="txt"><b></b><small></small></span><em></em></button>`+(home_?'':`<button class="fav" aria-label="Favorit">${ic('star')}</button>`);
+e.querySelector('b').textContent=d.name;e.querySelector('small').textContent=d.address&&d.address!==d.name?d.address:d.kind||'';e.querySelector('em').textContent=fmt(metres(pos,d.at));
+e.querySelector('.go').onclick=()=>{search.hidden=true;showPlace({...d},true)};
+const star=e.querySelector('.fav');if(star){star.setAttribute('aria-pressed',isFav(d));star.onclick=()=>{toggleFav(d);if(q.value.trim())star.setAttribute('aria-pressed',isFav(d));else renderStart()}}
+return e}
+const head=t=>Object.assign(document.createElement('h4'),{textContent:t});
+const note=t=>results.replaceChildren(Object.assign(document.createElement('p'),{textContent:t}));
+function renderStart(){const top=results.scrollTop,list=[];
+if(home)list.push(sRow({name:'Zuhause',at:home.at,address:home.address,kind:''},'cottage',true));
+if(favs.length)list.push(head('Favoriten'),...favs.map(d=>sRow(d,'star')));
+const rest=recent.filter(r=>!isFav(r));if(rest.length)list.push(head('Letzte Ziele'),...rest.map(d=>sRow(d,'history')));
+if(list.length){results.replaceChildren(...list);results.scrollTop=top}else{note('Noch keine Favoriten oder letzten Ziele.');keys(true)}}
+const openSearch=()=>{q.value='';keys(false);search.hidden=false;results.scrollTop=0;renderStart()};
+async function find(){const text=q.value.trim();if(!text)return;note('Suche …');
+try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&lang=de&limit=10&lat=${pos[1]}&lon=${pos[0]}`);if(!r.ok)throw 0;const {features}=await r.json();
+keys(false);results.replaceChildren(...features.map(f=>sRow(fromPhoton(f),'search')));results.scrollTop=0;
+if(!features.length){note('Nichts gefunden.');keys(true)}}catch(e){note('Suche nicht erreichbar.')}}
+const typed=()=>{if(!q.value)renderStart()};
+$('#nkbd').onclick=e=>{const k=e.target.closest('button')?.dataset.nk;if(k===undefined)return;if(k==='go')return find();if(k==='del')q.value=q.value.slice(0,-1);else q.value+=!q.value||/[ -]$/.test(q.value)?k:k.toLowerCase();typed()};
+q.onclick=()=>keys(true);q.oninput=typed;
 q.onkeydown=e=>{if(e.key==='Enter')find()};
 $('#find').onclick=openSearch;$('#qclose').onclick=()=>search.hidden=true;
 // Detailansicht für Suchtreffer und angetippte Orte
-const place=make('div','place',`<div id="pbody"></div><div id="pbar"><button id="pgo">Route starten</button><button id="pmore" aria-label="Weitere Optionen" aria-expanded="false">${ic('more_vert')}</button><div id="pmenu" class="card" hidden><button id="sethome">Als Zuhause speichern</button><button id="newdest">Neues Ziel</button></div></div>`,'card');
+const place=make('div','place',`<div id="pbody"></div><div id="pbar"><button id="pgo">Route starten</button><button id="pmore" aria-label="Weitere Optionen" aria-expanded="false">${ic('more_vert')}</button><div id="pmenu" class="card" hidden><button id="setfav">Als Favorit speichern</button><button id="sethome">Als Zuhause speichern</button><button id="newdest">Neues Ziel</button></div></div>`,'card');
 const menu=open=>{$('#pmenu').hidden=!open;$('#pmore').setAttribute('aria-expanded',open)};
 $('#pmore').onclick=()=>menu($('#pmenu').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('#pmore,#pmenu'))menu(false)},true);
@@ -588,6 +629,8 @@ b.textContent=isHome?'Ist dein Zuhause ✓':'Als Zuhause speichern';b.disabled=!
 const onRoute=!!dest&&[dest,...vias].some(v=>metres(v.at,d.at)<30);
 $('#pgo').textContent=!dest?'Route starten':onRoute?'Schon auf der Route':'Als Zwischenstopp';$('#pgo').disabled=onRoute;$('#newdest').hidden=!dest;
 b.onclick=()=>{home={name:d.name,at:d.at,address:d.address||d.name};store_('oh-home',home);say('Zuhause gespeichert.');render(d);setTimeout(()=>menu(false),900)};
+const star=$('#setfav');star.textContent=isFav(d)?'Aus Favoriten entfernen':'Als Favorit speichern';
+star.onclick=()=>{toggleFav(d);say(isFav(d)?'Favorit gespeichert.':'Favorit entfernt.');render(d);setTimeout(()=>menu(false),900)};
 gallery(d)}
 // Fotos von Wikimedia Commons: erst die des Ortes (OSM/Wikidata), sonst Aufnahmen aus der Nähe
 const viewer=make('div','photo',`<img alt=""><p></p><div class="row"><button id="prev" aria-label="Vorheriges Foto">${ic('skip_previous')}</button><button id="next" aria-label="Nächstes Foto">${ic('skip_next')}</button><button id="pclose" aria-label="Fotos schließen">${ic('close')}</button></div>`);
@@ -617,8 +660,8 @@ function showPlace(d,viaSearch){if(place.hidden)wasFollowing=follow;current=d;fr
 mark.setLngLat(d.at).addTo(map);map.easeTo({center:d.at,zoom:Math.max(map.getZoom(),16),padding:{...pad(),left:$("#panel").hidden?360:0},pitch:0,bearing:0,duration:500});extras(d)}
 function closePlace(){viewer.hidden=true;lookup++;current=null;place.hidden=true;mark.remove();follow=wasFollowing;view()}
 const goTo=d=>{closePlace();stopDemo();follow=true;vias=[];drawVias();dest={name:d.name,at:d.at};calc()};
-$('#pgo').onclick=()=>dest?addVia(current):goTo(current);
-$('#newdest').onclick=()=>goTo(current);
+$('#pgo').onclick=()=>{remember(current);dest?addVia(current):goTo(current)};
+$('#newdest').onclick=()=>{remember(current);goTo(current)};
 // Neuer Stopp kommt dorthin in die Reihenfolge, wo er den kleinsten Umweg macht (Luftlinie)
 async function addVia(d){const via={name:d.name,at:d.at},seq=[pos,...vias.map(v=>v.at),dest.at];let at=0,min=Infinity;
 for(let i=0;i<seq.length-1;i++){const extra=metres(seq[i],d.at)+metres(d.at,seq[i+1])-metres(seq[i],seq[i+1]);if(extra<min){min=extra;at=i}}
@@ -647,19 +690,19 @@ const {features:[f]}=await r.json();if(id!==lookup||current!==basic||!f||metres(
 const full=fromPhoton(f);Object.assign(basic,{name:name||full.name,address:full.address,osm:full.osm,kind:basic.kind||full.kind});render(basic);extras(basic)}catch(err){}});
 
 $('#dback').onclick=()=>{if(!viewer.hidden){viewer.hidden=true;return}if(!search.hidden){search.hidden=true;return}
-if(current){const again=fromSearch;closePlace();if(again)search.hidden=false}};
+if(current){const again=fromSearch;closePlace();if(again){search.hidden=false;if(!q.value.trim())renderStart()}}};
 $('#find').addEventListener('click',()=>{if(current)closePlace()});
 // Heimadresse, nur auf diesem Gerät gespeichert
 const store_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){say('Speichern geht in diesem Browser nicht.')}};
 let home=null;try{const h=JSON.parse(localStorage.getItem('oh-home'));if(h&&Array.isArray(h.at))home=h}catch(e){}
-const askHome=()=>{openSearch();results.textContent='Adresse suchen, antippen und „Als Zuhause speichern“ wählen.'};
+const askHome=()=>{openSearch();keys(true);note('Adresse suchen, antippen und „Als Zuhause speichern“ wählen.')};
 btns.insertAdjacentHTML('beforeend',`<button id="gohome" aria-label="Nach Hause">${ic('cottage')}</button>`);
 $('#gohome').onclick=()=>{if(current)closePlace();if(!home)return askHome();goTo({name:'Zuhause',at:home.at})};
 panels.Einstellungen.splice(1,0,'Heimadresse','Daten löschen');
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('button'),t=b?.textContent;
 if(t==='Heimadresse'){$('[data-p=Einstellungen]').click();home?showPlace({name:'Zuhause',at:home.at,kind:'',address:home.address,osm:null},false):askHome()}
 else if(t==='Daten löschen')b.textContent='Wirklich alles löschen?';
-else if(t==='Wirklich alles löschen?'){window.ohWiping=true;try{for(const k of ['oh-home','oh-data','oh-car','oh-setup','oh-radio','oh-warn','oh-klima'])localStorage.removeItem(k)}catch(e){}location.reload()}});
+else if(t==='Wirklich alles löschen?'){window.ohWiping=true;try{for(const k of ['oh-home','oh-data','oh-car','oh-setup','oh-radio','oh-warn','oh-klima','oh-fav','oh-recent'])localStorage.removeItem(k)}catch(e){}location.reload()}});
 const oldOpenApp=openApp;
 openApp=t=>{if(t!=='Navi')return oldOpenApp(t);$('[data-p=Apps]').click();openSearch()};
 }
