@@ -151,7 +151,11 @@ button:active{transform:scale(.92)}
 <div id="klima">
 <div id="kdeck" inert><div class="kopel"><div class="orow"><div class="oknob" data-o="temp" role="slider" tabindex="0" aria-label="Temperatur"><span class="oface"><i></i></span></div><div class="oknob" data-o="fan" role="slider" tabindex="0" aria-label="Gebläse"><span class="oface"><i></i></span></div><div class="oknob" data-o="dir" role="slider" tabindex="0" aria-label="Luftverteilung"><span class="oface"><i></i></span></div></div><div class="okeys"><button data-key="recirc" aria-label="Umluft"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-4l5-5h8l5 5v4Z"/><path d="M15 13a3 2.5 0 1 1-5-1M9 9.5l1 2.5 2.5-.8"/></svg></button><button data-key="ac" aria-label="Klimaanlage">❄︎ A/C</button><button data-key="rear" aria-label="Heckscheibenheizung"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M8 17c-1.5-2 1.5-3 0-5.5M12 17c-1.5-2 1.5-3 0-5.5M16 17c-1.5-2 1.5-3 0-5.5"/></svg></button></div></div><div class="kbmw"><div class="btop"><div class="brock"><button class="warm" data-temp="left" data-d="0.5" aria-label="Fahrer wärmer">▲</button><button class="cold" data-temp="left" data-d="-0.5" aria-label="Fahrer kälter">▼</button></div><div class="blcd"><b data-t="left"></b><div class="bmid"><span id="bmode"></span><div id="bbars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><b data-t="right"></b></div><div class="brock"><button class="warm" data-temp="right" data-d="0.5" aria-label="Beifahrer wärmer">▲</button><button class="cold" data-temp="right" data-d="-0.5" aria-label="Beifahrer kälter">▼</button></div></div>
 <div class="bkeys"><button data-key="front" aria-label="Frontscheibe maximal entfrosten">MAX<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c5-5 13-5 18 0l-2 11H5Z"/><path d="M9 16v-5M15 16v-5"/></svg></button><button data-dir="4" aria-label="Luft an die Scheibe"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c5-5 13-5 18 0l-2 11H5Z"/><path d="M9 16v-5M15 16v-5"/></svg></button><button data-dir="0" aria-label="Luft nach oben"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><path d="M9 8l1 7h5l2 6"/><path d="M22 7h-7l2.5-2.5M15 7l2.5 2.5"/></svg></button><button data-dir="2" aria-label="Luft zu den Füßen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><path d="M9 8l1 7h5l2 6"/><path d="M3 19h8l-2.5-2.5M11 19l-2.5 2.5"/></svg></button><button data-key="auto">AUTO</button><button data-key="rear" aria-label="Heckscheibenheizung"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M8 17c-1.5-2 1.5-3 0-5.5M12 17c-1.5-2 1.5-3 0-5.5M16 17c-1.5-2 1.5-3 0-5.5"/></svg></button></div>
-<div class="bkeys"><button data-off>OFF</button><button data-fan="-1" aria-label="Gebläse schwächer"><span><span class="ms">mode_fan</span> −</span></button><button data-fan="1" aria-label="Gebläse stärker"><span><span class="ms">mode_fan</span> +</span></button><button data-key="ac">A/C</button><button data-key="recirc" aria-label="Umluft"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-4l5-5h8l5 5v4Z"/><path d="M15 13a3 2.5 0 1 1-5-1M9 9.5l1 2.5 2.5-.8"/></svg></button><button data-key="sync">SYNC</button></div></div><div class="kbezel"><h2 id="ktitle">Klima</h2><div class="ktop">
+<div class="bkeys"><button data-off>OFF</button><button data-fan="-1" aria-label="Gebläse schwächer"><span><span class="ms">mode_fan</span> −</span></button><button data-fan="1" aria-label="Gebläse stärker"><span><span class="ms">mode_fan</span> +</span></button><button data-key="ac">A/C</button><button data-key="recirc" aria-label="Umluft"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-4l5-5h8l5 5v4Z"/><path d="M15 13a3 2.5 0 1 1-5-1M9 9.5l1 2.5 2.5-.8"/></svg></button><button data-key="sync">SYNC</button></div></div><div class="kford"><div class="flever"><button data-temp="left" data-d="0.5" aria-label="Fahrer wärmer"><i class="warm"></i>▲</button><b data-t="left"></b><button data-temp="left" data-d="-0.5" aria-label="Fahrer kälter">▼<i class="cold"></i></button></div><div class="fmid">
+<div class="fkeys"><button data-key="maxac">MAX A/C</button><button data-key="ac">A/C</button><button data-key="recirc" aria-label="Umluft"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-4l5-5h8l5 5v4Z"/><path d="M15 13a3 2.5 0 1 1-5-1M9 9.5l1 2.5 2.5-.8"/></svg></button><button data-key="auto">AUTO</button></div>
+<div class="ffan"><button data-fan="-1" aria-label="Gebläse schwächer">−</button><span class="ms" aria-hidden="true">mode_fan</span><div id="fbars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button data-fan="1" aria-label="Gebläse stärker">+</button></div>
+<div class="fkeys"><button data-key="front" aria-label="Frontscheibe maximal entfrosten"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c5-5 13-5 18 0l-2 11H5Z"/><path d="M9 16v-5M15 16v-5"/></svg><small>MAX</small></button><button data-key="rear" aria-label="Heckscheibenheizung"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M8 17c-1.5-2 1.5-3 0-5.5M12 17c-1.5-2 1.5-3 0-5.5M16 17c-1.5-2 1.5-3 0-5.5"/></svg></button><button data-key="sync">SYNC</button><button data-off>OFF</button></div>
+</div><div class="flever"><button data-temp="right" data-d="0.5" aria-label="Beifahrer wärmer"><i class="warm"></i>▲</button><b data-t="right"></b><button data-temp="right" data-d="-0.5" aria-label="Beifahrer kälter">▼<i class="cold"></i></button></div></div><div class="kbezel"><h2 id="ktitle">Klima</h2><div class="ktop">
 <div class="kt" data-side="left"><div class="knob" role="slider" tabindex="0" aria-label="Temperatur Fahrer" aria-valuemin="15.5" aria-valuemax="29.5"><i></i><b data-t="left"></b><small>Fahrer</small></div><div class="kstep"><button data-temp="left" data-d="-0.5" aria-label="Fahrer kälter">−</button><button data-temp="left" data-d="0.5" aria-label="Fahrer wärmer">+</button></div></div>
 <div class="kfan"><span class="ms" aria-hidden="true">mode_fan</span><div id="kbars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kfanrow"><button data-fan="-1" aria-label="Gebläse schwächer">−</button><span id="kfanv"></span><button data-fan="1" aria-label="Gebläse stärker">+</button></div></div>
 <div class="kt" data-side="right"><div class="knob" role="slider" tabindex="0" aria-label="Temperatur Beifahrer" aria-valuemin="15.5" aria-valuemax="29.5"><i></i><b data-t="right"></b><small>Beifahrer</small></div><div class="kstep"><button data-temp="right" data-d="-0.5" aria-label="Beifahrer kälter">−</button><button data-temp="right" data-d="0.5" aria-label="Beifahrer wärmer">+</button></div></div>
@@ -926,9 +930,9 @@ reg.active?.postMessage(performance.getEntriesByType('resource').map(e=>e.name))
 .kkeys svg{width:30px;height:30px}
 .kkeys small{font-size:12px;margin-top:2px}
 #klima button[aria-pressed=true]{background:#0f766e;color:#fff}
-#car:has(#screen.dark) :is(#kbar,#klima:not(.vw,.opel,.bmw) #kdeck){background:#132422;color:#e8f1ef;border-color:#2b3d41}
-#car:has(#screen.dark) :is(#kbar button:not([aria-pressed=true]),#klima:not(.vw,.opel,.bmw) :is(.knob,#kdeck button:not([aria-pressed=true]))){background:#1f3533;color:#e8f1ef}
-#car:has(#screen.dark) #klima:not(.vw,.opel,.bmw) #kbars i:not(.on){background:#2b4a46}
+#car:has(#screen.dark) :is(#kbar,#klima:not(.vw,.opel,.bmw,.ford) #kdeck){background:#132422;color:#e8f1ef;border-color:#2b3d41}
+#car:has(#screen.dark) :is(#kbar button:not([aria-pressed=true]),#klima:not(.vw,.opel,.bmw,.ford) :is(.knob,#kdeck button:not([aria-pressed=true]))){background:#1f3533;color:#e8f1ef}
+#car:has(#screen.dark) #klima:not(.vw,.opel,.bmw,.ford) #kbars i:not(.on){background:#2b4a46}
 /* VW: Aussehen 1:1 aus der Climatronic-Vorlage, immer dunkel */
 #klima.vw #kdeck{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #klima.vw #kdeck{height:290px;padding:12px 18px 16px;gap:0;border:0;border-radius:0;color:#e8ecea;background-color:#18181a;background-image:radial-gradient(ellipse at 50% 0%,#ffffff12,transparent 70%),radial-gradient(#ffffff08 1px,transparent 0);background-size:100% 100%,4px 4px;box-shadow:inset 0 6px 14px #000c}
@@ -1007,12 +1011,35 @@ reg.active?.postMessage(performance.getEntriesByType('resource').map(e=>e.name))
 .bkeys [data-key=front]{font-size:11px!important}
 .bkeys [data-key=front] svg{width:24px;height:24px}
 #klima.bmw .bkeys button[aria-pressed=true]:after{content:'';position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:#ff8a1f;box-shadow:0 0 8px #ff7a00}
+.kford{display:none}
+/* Ford: nachempfunden der Klimaleiste im Kuga ab 2020 */
+#klima.ford #kdeck{height:250px;padding:14px 16px;border:0;border-radius:0;background:linear-gradient(180deg,#232528,#0c0d0f);border-top:3px solid #9aa0a8;color:#f1f4f7;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#klima.ford .kbezel{display:none}
+#klima.ford .kford{flex:1;display:flex;gap:14px;min-height:0}
+.flever{width:96px;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#15161a;border:1px solid #4a4e55;box-shadow:0 5px 12px #000b}
+#klima.ford .flever button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;font-size:18px;background:linear-gradient(180deg,#d9dde2,#8b919a 12%,#3b3e44 40%,#222428)}
+#klima.ford .flever button:last-child{background:linear-gradient(0deg,#d9dde2,#8b919a 12%,#3b3e44 40%,#222428)}
+.flever i{width:26px;height:4px;border-radius:2px;background:#ff453a}
+.flever i.cold{background:#3d97ff}
+.flever b{font-size:24px;text-align:center;line-height:48px;background:#000;font-variant-numeric:tabular-nums}
+.fmid{flex:1;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.fkeys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#klima.ford .fkeys button,#klima.ford .fkeys button[aria-pressed=true]{position:relative;height:60px;border-radius:6px;background:linear-gradient(180deg,#2c2f34,#191b1e);border-bottom:2px solid #8b919a;color:#f1f4f7;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#klima.ford .fkeys button[aria-pressed=true]:after{content:'';position:absolute;top:6px;left:50%;width:24px;height:3px;margin-left:-12px;border-radius:2px;background:#ffae1a;box-shadow:0 0 8px #ffae1a}
+.fkeys svg{width:28px;height:28px}
+.fkeys small{font-size:10px}
+.ffan{display:flex;align-items:center;justify-content:center;gap:16px}
+#klima.ford .ffan button{width:84px;height:48px;border-radius:24px;background:linear-gradient(180deg,#3b3e44,#222428);color:#fff;font-size:26px;border:1px solid #5a5f67}
+.ffan .ms{font-size:28px}
+#fbars{display:flex;align-items:flex-end;gap:5px;height:34px}
+#fbars i{width:12px;border-radius:2px;background:#3a3d43}
+#fbars i.on{background:#7cc4ff;box-shadow:0 0 6px #3d97ff}
 @media(prefers-reduced-motion:reduce){#kdeck{transition:none}}
 </style>
 <script>
 // Klima (Attrappe): bei VW im Climatronic-Aufbau, sonst schlicht
 {const box=$('#klima'),deck=$('#kdeck'),title=$('.cols section+section h3');
-const k={left:21.5,right:21,fan:3,auto:true,ac:true,sync:false,recirc:false,front:false,rear:false,dir:1};
+const k={left:21.5,right:21,fan:3,auto:true,ac:true,sync:false,recirc:false,front:false,rear:false,dir:1,maxac:false};
 try{const d=JSON.parse(localStorage.getItem('oh-klima'));for(const n in k)if(typeof d?.[n]===typeof k[n])k[n]=d[n]}catch(e){}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const text=v=>v<=15.5?'LO':v>=29.5?'HI':v.toFixed(1).replace('.',',')+'°';
@@ -1041,6 +1068,7 @@ all('#bbars i').forEach((b,i)=>{b.style.height=(12+i*4)+'px';b.classList.toggle(
 $('#bmode').textContent=k.front?'MAX':k.auto?'AUTO':k.fan?'':'OFF';
 const on={0:[0,1],2:[1,2,3],4:[3,4]};all('#klima [data-dir]').forEach(b=>b.setAttribute('aria-pressed',!k.auto&&!k.front&&on[b.dataset.dir].includes(k.dir)))}
 function draw(){
+all('#fbars i').forEach((b,i)=>{b.style.height=(10+i*4)+'px';b.classList.toggle('on',i<k.fan)});
 drawOpel();
 drawBmw();
 all('#klima [data-t]').forEach(e=>e.textContent=text(k[e.dataset.t]));
@@ -1050,7 +1078,7 @@ $('#kair').textContent=k.recirc?'Umluft':'Außenluft';
 all('#kbars i').forEach((b,i)=>{b.style.height=(12+i*5)+'px';b.classList.toggle('on',i<k.fan)});
 $('#kfanv').textContent=k.fan?(k.auto?'AUTO':'Stufe '+k.fan):'Aus'}
 function save(){draw();try{if(!window.ohWiping)localStorage.setItem('oh-klima',JSON.stringify(k))}catch(e){}}
-function temp(side,d){k[side]=clamp(k[side]+d,15.5,29.5);if(k.sync){if(side==='left')k.right=k.left;else k.sync=false}k.front=false;save()}
+function temp(side,d){k[side]=clamp(k[side]+d,15.5,29.5);if(k.sync){if(side==='left')k.right=k.left;else k.sync=false}k.front=false;k.maxac=false;save()}
 function show(on){box.classList.toggle('open',on);deck.inert=!on;$('#kmore').setAttribute('aria-expanded',on)}
 box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(b.id==='kmore')return show(!box.classList.contains('open'));
@@ -1058,7 +1086,7 @@ if(d.temp)return temp(d.temp,+d.d);
 if(d.dir){k.dir=+d.dir;k.auto=false;k.front=false;return save()}
 if('off' in d){k.fan=0;k.auto=false;k.front=false;return save()}
 if(d.fan){k.auto=false;k.fan=clamp(k.fan+ +d.fan,0,7);return save()}
-if(d.key){k[d.key]=!k[d.key];if(d.key==='sync'&&k.sync)k.right=k.left;if(d.key==='front'&&k.front){k.fan=7;k.ac=true;k.auto=false}save()}});
+if(d.key){k[d.key]=!k[d.key];if(d.key==='sync'&&k.sync)k.right=k.left;if(d.key==='maxac'&&k.maxac){k.left=k.right=15.5;k.fan=7;k.ac=true;k.recirc=true;k.auto=false;k.front=false}if(d.key==='front'&&k.front){k.fan=7;k.ac=true;k.auto=false}save()}});
 all('#klima .kt').forEach(t=>{const n=t.querySelector('.knob'),side=t.dataset.side;let last=null;
 const angle=e=>{const r=n.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI};
 n.onpointerdown=e=>{if(!box.classList.contains('vw'))return;last=angle(e);n.setPointerCapture(e.pointerId)};
@@ -1067,7 +1095,7 @@ n.onpointerup=n.onpointercancel=()=>last=null;
 n.onkeydown=e=>{const d={ArrowUp:.5,ArrowRight:.5,ArrowDown:-.5,ArrowLeft:-.5}[e.key];if(d){e.preventDefault();temp(side,d)}}});
 $('#screen').addEventListener('pointerdown',()=>show(false),true);
 addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
-const brand=()=>{const vw=/^\s*VW\b/.test(title.lastChild.textContent);box.classList.toggle('vw',vw);box.classList.toggle('bmw',/^\s*BMW\b/.test(title.lastChild.textContent));box.classList.toggle('opel',/^\s*Opel\b/.test(title.lastChild.textContent))};
+const brand=()=>{const vw=/^\s*VW\b/.test(title.lastChild.textContent);box.classList.toggle('vw',vw);box.classList.toggle('bmw',/^\s*BMW\b/.test(title.lastChild.textContent));box.classList.toggle('ford',/^\s*Ford\b/.test(title.lastChild.textContent));box.classList.toggle('opel',/^\s*Opel\b/.test(title.lastChild.textContent))};
 new MutationObserver(brand).observe(title,{childList:true,characterData:true,subtree:true});
 brand();draw()}
 </script>
