@@ -418,11 +418,20 @@ else if(l.type==='symbol'){set('text-color',col.text);set('text-halo-color',col.
 new MutationObserver(paint).observe(screenEl,{attributes:true,attributeFilter:['class']});
 
 const line=c=>({type:'Feature',geometry:{type:'LineString',coordinates:c}});
-function drawRoute(){if(ready)map.getSource('oh-route').setData(line(route?route.pts:[]))}
+// Gefahrenes grau, der Rest orange. Nur das Stück rund ums Auto wird laufend neu gesetzt.
+const CHUNK=200;let chunk=-1;
+const split=(done,rest)=>({type:'FeatureCollection',features:[[done,true],[rest,false]].filter(f=>f[0].length>1).map(([c,d])=>({...line(c),properties:{done:d}}))});
+function drawRoute(){if(!ready)return;chunk=-1;const pts=route?route.pts:[];map.getSource('oh-route').setData(line(pts));map.getSource('oh-far').setData(split([],pts));map.getSource('oh-near').setData(split([],[]))}
+function drawDriven(i,p){if(!ready)return;const pts=route.pts,c=Math.floor(i/CHUNK),a=c*CHUNK,b=Math.min(a+CHUNK,pts.length-1);
+if(c!==chunk){chunk=c;map.getSource('oh-far').setData(split(pts.slice(0,a+1),pts.slice(b)))}
+map.getSource('oh-near').setData(split([...pts.slice(a,i+1),p],[p,...pts.slice(i+1,b+1)]))}
 map.on('load',()=>{ready=true;paint();
 const first=map.getStyle().layers.find(l=>l.type==='symbol')?.id;
-map.addSource('oh-route',{type:'geojson',data:line([])});
-for(const [id,color,width] of [['oh-casing','#ffffff',14],['oh-line','#e8590c',9]])map.addLayer({id,type:'line',source:'oh-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':width}},first);
+for(const id of ['oh-route','oh-far','oh-near'])map.addSource(id,{type:'geojson',data:line([])});
+const add=(id,source,color,width,filter)=>map.addLayer({id,type:'line',source,...filter&&{filter},layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':width}},first);
+add('oh-casing','oh-route','#ffffff',14);
+// erst alles Graue, darüber das Orange: führt der Weg zurück, bleibt er orange
+for(const [name,done,color] of [['done',true,'#9aa5a8'],['rest',false,'#e8590c']])for(const src of ['far','near'])add(`oh-${name}-${src}`,`oh-${src}`,color,9,['==',['get','done'],done]);
 drawRoute()});
 
 const pad=()=>({top:56,bottom:214,left:0,right:$('#panel').hidden?0:360});
@@ -492,9 +501,9 @@ const n=l.filter(x=>x.active).length||l.filter(x=>x.valid).length;lanes.setAttri
 
 function progress(){if(!route)return;const {pts,cum,man}=route,k=Math.cos(pos[1]*rad);let best={d:1e12,s:0,i:0};
 const upTo=route.vias[0]?.s??Infinity;
-for(let i=0;i<pts.length-1;i++){if(cum[i+1]<route.floor||cum[i]>upTo+30)continue;const a=pts[i],b=pts[i+1],x=(b[0]-a[0])*k,y=b[1]-a[1],t=Math.max(0,Math.min(1,(((pos[0]-a[0])*k*x)+((pos[1]-a[1])*y))/(x*x+y*y||1))),p=[a[0]+(b[0]-a[0])*t,a[1]+y*t],d=metres(pos,p);if(d<best.d)best={d,s:cum[i]+metres(a,p),i}}
+for(let i=0;i<pts.length-1;i++){if(cum[i+1]<route.floor||cum[i]>upTo+30)continue;const a=pts[i],b=pts[i+1],x=(b[0]-a[0])*k,y=b[1]-a[1],t=Math.max(0,Math.min(1,(((pos[0]-a[0])*k*x)+((pos[1]-a[1])*y))/(x*x+y*y||1))),p=[a[0]+(b[0]-a[0])*t,a[1]+y*t],d=metres(pos,p);if(d<best.d)best={d,s:cum[i]+metres(a,p),i,p}}
 const total=cum[cum.length-1],left=total-best.s;
-route.s=best.s;showLimit();
+route.s=best.s;showLimit();if(best.p)drawDriven(best.i,best.p);
 const stop=route.vias[0];
 if(stop&&metres(pos,stop.at)<25){route.floor=stop.s;route.vias.shift();const done=vias.shift();drawVias();speak(`Zwischenstopp ${done?.name||''} erreicht.`);say('Zwischenstopp erreicht')}
 if(!route.vias.length&&left<25&&best.d<40){status('flag','Ziel erreicht');speak('Du hast dein Ziel erreicht.');end(true);return}
